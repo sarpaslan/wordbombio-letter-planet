@@ -1,0 +1,106 @@
+# Letter Planet
+
+A word game on a slowly spinning pixel planet covered in 252 letter tiles. Type a word you can trace through touching tiles, hit Enter, and those tiles take your color. Whoever owns the most tiles when time runs out wins.
+
+## Run it
+
+You need Node 22.12 or newer.
+
+1. Make an application at https://wordbomb.io/bots and turn on **Game mode** in its settings.
+2. Copy `.env.example` to `.env` and paste the application's key in:
+
+   ```
+   WORDBOMB_KEY=wbb_...
+   ```
+
+3. Install and start it:
+
+   ```sh
+   npm install
+   npm start
+   ```
+
+4. In Word Bomb, open a room, pick **App** mode and your application in the room settings, and start the game.
+
+## Live reload
+
+```sh
+npm run dev
+```
+
+Same as `npm start`, but it uploads `client/` again every time you save a file in it, and open rooms reload the game right away. Changes to `server.ts` or `src/` still need a restart.
+
+## How it plays
+
+- A game lasts 2:30. Everyone plays at once, no turns.
+- A word has to trace through touching tiles without using a tile twice, and be at least 3 tiles long.
+- Every tile remembers the length of the word that last claimed it, and your word only takes it if it's longer. Taller tiles were claimed by longer words, so you can see at a glance what's worth going after.
+- Each word works once per game, for anyone.
+- Stuck for 20 seconds? A tile starts to blink: a hidden word starts there.
+- When time runs out, players are ranked by tiles owned, and the longest word breaks ties.
+
+Before the host starts, you can type to warm up: paths light up but nothing gets claimed.
+
+## How the code is laid out
+
+The server owns the whole game. The client draws it and sends what players type.
+
+| | |
+|---|---|
+| `server.ts` | Connects with the key from `.env` and runs a `PlanetRoom` for every room that picks the app |
+| `src/room.ts` | The match: seats, the clock, submits, live traces and the ranking |
+| `src/state.ts` | The state shape, and reading it back after a restart |
+| `src/seed.ts` | Lays real words along tile paths and fills the rest by letter frequency |
+| `src/pool.ts` | A shared pool of words per language from the Words API, paced under the rate limit |
+| `src/hints.ts` | Private hints for players who are stuck |
+| `src/random.ts` | Random helpers |
+| `src/client.d.ts` | Types for the two client modules the server imports |
+| `client/planet.js`, `rules.js` | The planet's tiles and neighbors, and tracing and claiming. The server imports these same files |
+| `client/main.js` | Wires `wb`, typing, the HUD and the 3D scene together |
+| `client/tiles.js` | All tiles and letters in two draw calls, animated from a per-tile data texture |
+| `client/links.js`, `fx.js`, `sky.js`, `orbit.js`, `scene.js` | Path stitches, particles, stars and moon, the camera, and the low-res scene and its upscale |
+| `client/hud.js`, `typing.js`, `relay.js`, `sound.js` | Clock, scores and feed, keyboard input, the throttled trace sender, and synthesized sound |
+| `client/model.js` | Checks the state before anything draws it |
+| `client/palette.js`, `font.js`, `sprites.js` | The 14 colors, two bitmap fonts and the sprite art, all kept as data |
+| `client/pixels.js`, `glyphs.js`, `shade.js` | The pixel layer the HUD and sky draw into, the letter atlas, and shared shader code |
+| `client/vendor/` | three.js r185, MIT, see `LICENSE.txt` |
+
+A few things worth knowing:
+
+- One rulebook on both sides. The client traces your word on every keystroke to light up the path, and on submit the server runs the exact same `trace()` from `client/rules.js` to decide the claim.
+- Ownership is two flat arrays in the state that the server changes in place, so a claim goes out as a few index patches, not the whole board.
+- As you type, your path goes out as a `trace` input at most every 110 ms, and the server puts it on your seat so everyone else sees it in your color.
+- The clock is a deadline on the shared clock: the state carries `ends` from `game.now()`, and the client counts down to it with `wb.now()`. The end of the game runs on `game.after` and the hints on `game.every`, so both stop on their own when the match ends.
+- If ending the game fails (say the connection blips), it tries again a few seconds later.
+- If the process restarts mid-game, the same board comes back from the last state and the clock keeps its deadline. If it restarts while a game is ending, it finishes ending that game.
+
+### The look
+
+The planet is drawn into a tiny target, about 180 pixels on its short side, and scaled up by a whole number of screen pixels so it stays crisp at any size. Every pixel is one of 14 palette colors: shading is dithered in the shaders, tile letters come from two bitmap fonts written out in `font.js`, and the HUD and sky are small index buffers laid over the scene in the last pass. Letters the fonts don't have fall back to a system glyph squeezed into the same grid, so any language works. Sound is synthesized with WebAudio and follows Word Bomb's volume setting.
+
+### What goes over the wire
+
+State, seen by everyone:
+
+| Field | |
+|---|---|
+| `phase` | `wait`, `play` or `done` |
+| `planet` | Goes up every time a new board is laid |
+| `letters` | The 252 tiles, empty until the first board is ready |
+| `own` | The seat slot that owns each tile, -1 for nobody |
+| `len` | The length of the word that last claimed each tile |
+| `ends` | When the game ends, on the shared clock, 0 outside a game |
+| `total` | The game length in seconds |
+| `players` | By session id: `{ c, n, tr }`, the seat slot, tiles owned and live trace |
+
+Each player's view: `{ h, n }` (the hint tile and the hidden word's length) or `{}`.
+
+Events: `claim { c, w, t, n }` goes to everyone, and `nope { w, r }` goes only to the player whose word didn't count.
+
+Inputs: `trace { t }` while typing, and `wb.submit(word)`.
+
+## Troubleshooting
+
+- **The app shows as offline in the room.** The process isn't running or couldn't log in, so check the terminal. If it says `MODE_OFF`, turn on Game mode in the application's settings and leave the process running. It starts hosting on its own within about a minute.
+- **Key errors.** `INVALID` means `WORDBOMB_KEY` is missing or doesn't look like a key, and `AUTH_FAILED` means the key is wrong or was reset. Copy it again from https://wordbomb.io/bots into `.env` in this folder.
+- **Nothing happens when the game starts.** Make sure the room has App mode and your application picked, and that the terminal printed `hosting room ...`. The game starts once the first board is built from Words API picks, so if the planet says it's still building and the terminal keeps saying it's trying again, wait a minute and start again.
