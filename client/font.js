@@ -173,14 +173,14 @@ function alike(...pairs) {
   return map;
 }
 
-function parse(art, y = 0) {
+function parse(art) {
   const rows = art.split(" ");
   const w = rows[0].length;
   const bits = new Uint8Array(w * rows.length);
   rows.forEach((row, r) => {
     for (let c = 0; c < w; c++) if (row[c] === "#") bits[r * w + c] = 1;
   });
-  return { w, h: rows.length, y, bits };
+  return { w, h: rows.length, y: 0, bits };
 }
 
 function stack(base, accent, above) {
@@ -294,21 +294,21 @@ function font({ art, alike, body, accents, room }) {
 export const stamp = font({ art: STAMP, alike: STAMP_ALIKE, body: 7, accents: true, room: { body: 7, width: 9, above: 3, below: 2 } });
 export const tiny = font({ art: TINY, alike: TINY_ALIKE, body: 5, accents: false, room: { body: 7, width: 8, above: 1, below: 1 } });
 
-export function widthOf(glyphs, gap = 1) {
+export function widthOf(glyphs) {
   let width = 0;
-  for (const glyph of glyphs) width += glyph.w + gap;
-  return Math.max(0, width - gap);
+  for (const glyph of glyphs) width += glyph.w + 1;
+  return Math.max(0, width - 1);
 }
 
-export function clip(glyphs, room, gap = 1) {
-  if (widthOf(glyphs, gap) <= room) return glyphs;
+export function clip(glyphs, room) {
+  if (widthOf(glyphs) <= room) return glyphs;
   const dots = tiny.shape("..");
   const kept = [];
-  let width = widthOf(dots, gap);
+  let width = widthOf(dots);
   for (const glyph of glyphs) {
-    if (width + glyph.w + gap > room) break;
+    if (width + glyph.w + 1 > room) break;
     kept.push(glyph);
-    width += glyph.w + gap;
+    width += glyph.w + 1;
   }
   while (kept.length && !kept[kept.length - 1].bits.includes(1)) kept.pop();
   return [...kept, ...dots];

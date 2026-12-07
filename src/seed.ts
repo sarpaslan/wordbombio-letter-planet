@@ -7,11 +7,11 @@ const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
 export type Seed = { word: string; path: number[] };
 
-export type Layout = { letters: string[]; seeds: Seed[] };
+type Layout = { letters: string[]; seeds: Seed[] };
 
 type Neighbors = readonly (readonly number[])[];
 
-export function lettersOf(word: string): string[] {
+function lettersOf(word: string): string[] {
   return Array.from(graphemes.segment(word), (part) => part.segment);
 }
 

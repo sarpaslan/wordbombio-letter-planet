@@ -17,11 +17,10 @@ export class Layer {
   }
 
   resize(w, h) {
-    if (w === this.w && h === this.h) return false;
+    if (w === this.w && h === this.h) return;
     this.w = w;
     this.h = h;
     this.data = new Uint8Array(w * h).fill(CLEAR);
-    return true;
   }
 
   clear(color = CLEAR) {
@@ -58,8 +57,7 @@ export class Layer {
     this.rect(x, y + 1, 1, h - 2, rim);
     this.rect(x + w - 1, y + 1, 1, h - 2, rim);
     this.rect(x + 1, y + 1, w - 2, h - 2, face);
-    if (edge < 0) this.rect(x + 1, y + h - 1 - depth, w - 2, depth, INK, CHECKER);
-    else this.rect(x + 1, y + h - 1 - depth, w - 2, depth, edge);
+    this.rect(x + 1, y + h - 1 - depth, w - 2, depth, edge);
   }
 
   glyph(glyph, x, y, color, mask = SOLID) {
@@ -71,10 +69,8 @@ export class Layer {
     }
   }
 
-  text(glyphs, x, y, color, rim = -1, mask = SOLID) {
-    if (rim >= 0) {
-      for (let i = 0; i < AROUND.length; i += 2) this.run(glyphs, x + AROUND[i], y + AROUND[i + 1], rim, mask);
-    }
+  text(glyphs, x, y, color, mask = SOLID) {
+    for (let i = 0; i < AROUND.length; i += 2) this.run(glyphs, x + AROUND[i], y + AROUND[i + 1], INK, mask);
     this.run(glyphs, x, y, color, mask);
   }
 

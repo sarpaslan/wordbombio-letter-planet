@@ -2,9 +2,9 @@ import { planet } from "../client/planet.js";
 
 export const TILES = planet();
 
-export type Phase = "wait" | "play" | "done";
+type Phase = "wait" | "play" | "done";
 
-export type Seat = { c: number; n: number; tr: number[] };
+type Seat = { c: number; n: number; tr: number[] };
 
 export type PlanetState = {
   phase: Phase;

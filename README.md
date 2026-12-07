@@ -28,7 +28,7 @@ You need Node 22.12 or newer.
 npm run dev
 ```
 
-Same as `npm start`, but it uploads `client/` again every time you save a file in it, and open rooms reload the game right away. Changes to `server.ts` or `src/` still need a restart.
+Same as `npm start`, but it uploads `client/` again every time you save a file in it, and open rooms reload the game right away. Changes to `server.ts`, `src/`, or the `client/planet.js` and `client/rules.js` the server shares still need a restart.
 
 ## How it plays
 
@@ -51,10 +51,11 @@ The server owns the whole game. The client draws it and sends what players type.
 | `src/room.ts` | The match: seats, the clock, submits, live traces and the ranking |
 | `src/state.ts` | The state shape, and reading it back after a restart |
 | `src/seed.ts` | Lays real words along tile paths and fills the rest by letter frequency |
-| `src/pool.ts` | A shared pool of words per language from the Words API, paced under the rate limit |
+| `src/pool.ts` | A shared pool of words per language from the Words API |
 | `src/hints.ts` | Private hints for players who are stuck |
 | `src/random.ts` | Random helpers |
 | `src/client.d.ts` | Types for the two client modules the server imports |
+| `client/index.html`, `style.css` | A canvas and one hidden text input, with `main.js` as an ES module |
 | `client/planet.js`, `rules.js` | The planet's tiles and neighbors, and tracing and claiming. The server imports these same files |
 | `client/main.js` | Wires `wb`, typing, the HUD and the 3D scene together |
 | `client/tiles.js` | All tiles and letters in two draw calls, animated from a per-tile data texture |
@@ -62,7 +63,7 @@ The server owns the whole game. The client draws it and sends what players type.
 | `client/hud.js`, `typing.js`, `relay.js`, `sound.js` | Clock, scores and feed, keyboard input, the throttled trace sender, and synthesized sound |
 | `client/model.js` | Checks the state before anything draws it |
 | `client/palette.js`, `font.js`, `sprites.js` | The 14 colors, two bitmap fonts and the sprite art, all kept as data |
-| `client/pixels.js`, `glyphs.js`, `shade.js` | The pixel layer the HUD and sky draw into, the letter atlas, and shared shader code |
+| `client/pixels.js`, `glyphs.js`, `shade.js`, `space.js` | The pixel layer the HUD and sky draw into, the letter atlas, shared shader code, and tile positions on the sphere |
 | `client/vendor/` | three.js r185, MIT, see `LICENSE.txt` |
 
 A few things worth knowing:
@@ -70,8 +71,7 @@ A few things worth knowing:
 - One rulebook on both sides. The client traces your word on every keystroke to light up the path, and on submit the server runs the exact same `trace()` from `client/rules.js` to decide the claim.
 - Ownership is two flat arrays in the state that the server changes in place, so a claim goes out as a few index patches, not the whole board.
 - As you type, your path goes out as a `trace` input at most every 110 ms, and the server puts it on your seat so everyone else sees it in your color.
-- The clock is a deadline on the shared clock: the state carries `ends` from `game.now()`, and the client counts down to it with `wb.now()`. The end of the game runs on `game.after` and the hints on `game.every`, so both stop on their own when the match ends.
-- If ending the game fails (say the connection blips), it tries again a few seconds later.
+- The clock is a deadline on the shared clock: the state carries `ends` from `game.now()`, and the client counts down to it with `wb.now()`. The end of the game runs on `game.after` and the hints on `game.every`, so both stop on their own when the match ends. If ending the game fails (say the connection blips), it tries again a few seconds later.
 - If the process restarts mid-game, the same board comes back from the last state and the clock keeps its deadline. If it restarts while a game is ending, it finishes ending that game.
 
 ### The look
@@ -89,7 +89,7 @@ State, seen by everyone:
 | `letters` | The 252 tiles, empty until the first board is ready |
 | `own` | The seat slot that owns each tile, -1 for nobody |
 | `len` | The length of the word that last claimed each tile |
-| `ends` | When the game ends, on the shared clock, 0 outside a game |
+| `ends` | When the game ends, on the shared clock, 0 while waiting |
 | `total` | The game length in seconds |
 | `players` | By session id: `{ c, n, tr }`, the seat slot, tiles owned and live trace |
 
@@ -101,6 +101,6 @@ Inputs: `trace { t }` while typing, and `wb.submit(word)`.
 
 ## Troubleshooting
 
-- **The app shows as offline in the room.** The process isn't running or couldn't log in, so check the terminal. If it says `MODE_OFF`, turn on Game mode in the application's settings and leave the process running. It starts hosting on its own within about a minute.
+- **The app shows as offline in the room.** The process isn't running or couldn't log in, so check the terminal. If it says `MODE_OFF`, turn on Game mode in the application's settings and leave the process running: it starts hosting on its own. `FORBIDDEN` means the game server refused it: Game mode is off, the application is deleted or banned, or its owner's account can't run applications.
 - **Key errors.** `INVALID` means `WORDBOMB_KEY` is missing or doesn't look like a key, and `AUTH_FAILED` means the key is wrong or was reset. Copy it again from https://wordbomb.io/bots into `.env` in this folder.
 - **Nothing happens when the game starts.** Make sure the room has App mode and your application picked, and that the terminal printed `hosting room ...`. The game starts once the first board is built from Words API picks, so if the planet says it's still building and the terminal keeps saying it's trying again, wait a minute and start again.

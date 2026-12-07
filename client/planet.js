@@ -13,9 +13,9 @@ const FACES = [
   [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1],
 ];
 
-export const FREQUENCY = 5;
+const FREQUENCY = 5;
 
-export function planet(frequency = FREQUENCY) {
+export function planet() {
   const ids = new Map();
   const centers = [];
   const links = [];
@@ -48,11 +48,11 @@ export function planet(frequency = FREQUENCY) {
   };
 
   for (const [a, b, c] of FACES) {
-    const at = (i, j) => point([[a, frequency - i - j], [b, i], [c, j]]);
-    for (let i = 0; i < frequency; i++) {
-      for (let j = 0; j < frequency - i; j++) {
+    const at = (i, j) => point([[a, FREQUENCY - i - j], [b, i], [c, j]]);
+    for (let i = 0; i < FREQUENCY; i++) {
+      for (let j = 0; j < FREQUENCY - i; j++) {
         link(at(i, j), at(i + 1, j), at(i, j + 1));
-        if (i + j < frequency - 1) link(at(i + 1, j), at(i + 1, j + 1), at(i, j + 1));
+        if (i + j < FREQUENCY - 1) link(at(i + 1, j), at(i + 1, j + 1), at(i, j + 1));
       }
     }
   }

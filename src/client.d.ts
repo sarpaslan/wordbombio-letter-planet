@@ -4,8 +4,7 @@ declare module "*/client/planet.js" {
     centers: number[];
     neighbors: number[][];
   }
-  export const FREQUENCY: number;
-  export function planet(frequency?: number): Topology;
+  export function planet(): Topology;
 }
 
 declare module "*/client/rules.js" {
@@ -16,8 +15,6 @@ declare module "*/client/rules.js" {
     len: number[];
   }
   export const MIN_TILES: number;
-  export const MAX_TILES: number;
-  export function takes(board: Board, tile: number, strength: number): boolean;
   export function flips(board: Board, tile: number, slot: number, strength: number): boolean;
   export function trace(board: Board, word: string, slot: number): number[] | null;
   export function isPath(neighbors: readonly (readonly number[])[], path: unknown): path is number[];

@@ -160,11 +160,11 @@ export class Hud {
       this.layer.plate(x, y, w, CHIP_H, bumped ? WHITE : hue, bumped ? hue : INK, row.me ? WHITE : INK, 1);
       if (!bumped) this.stripes(x + 1, y + 1, w - 2, CHIP_H - 3, patternOf(row.slot));
       const digitX = x + ((w - widthOf(digits)) >> 1);
-      if (patternOf(row.slot) && !bumped) this.layer.text(digits, digitX, y + 2, WHITE, INK);
+      if (patternOf(row.slot) && !bumped) this.layer.text(digits, digitX, y + 2, WHITE);
       else this.layer.run(digits, digitX, y + 2, bumped ? INK : textOn(hue));
       const name = clip(row.glyphs, nameRoom);
       const nameX = x - 3 - widthOf(name);
-      this.layer.text(name, nameX, y + 3, row.me ? WHITE : TAN, INK);
+      this.layer.text(name, nameX, y + 3, row.me ? WHITE : TAN);
       if (row.me) this.mark(POINTER, nameX - 6, y + 3, WHITE);
     });
   }
@@ -195,7 +195,7 @@ export class Hud {
       x += 8;
       for (const [glyphs, color, room] of [[item.who, TAN, nameRoom], [item.word, WHITE, wordRoom], [item.gain, GOLD, 40]]) {
         const fit = clip(glyphs, room);
-        this.layer.text(fit, x, y, color, INK, mask);
+        this.layer.text(fit, x, y, color, mask);
         x += widthOf(fit) + 4;
       }
     });
@@ -208,7 +208,7 @@ export class Hud {
     const lines = this.wrapped.lines;
     const statusTop = view.h - EDGE - Math.max(1, lines.length) * LINE + 2;
     lines.forEach((glyphs, i) => {
-      this.layer.text(glyphs, (view.w - widthOf(glyphs)) >> 1, statusTop + i * LINE, now < this.flashUntil ? TOMATO : BONE, INK);
+      this.layer.text(glyphs, (view.w - widthOf(glyphs)) >> 1, statusTop + i * LINE, now < this.flashUntil ? TOMATO : BONE);
     });
 
     const hue = hueOf(this.mine);

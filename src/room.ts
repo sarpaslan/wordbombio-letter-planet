@@ -118,7 +118,7 @@ export class PlanetRoom {
   private async begin(): Promise<void> {
     const signal = this.game.signal;
     await this.ready;
-    if (signal.aborted || !this.game.started || this.state.phase === "play") return;
+    if (signal.aborted) return;
     this.used.clear();
     this.best.clear();
     this.hints.reset();

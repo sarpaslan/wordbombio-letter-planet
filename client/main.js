@@ -20,7 +20,6 @@ let state = readState(null);
 let booted = false;
 let shown = -1;
 let hint = null;
-let online = true;
 let preview = NOTHING;
 let second = 0;
 
@@ -122,7 +121,7 @@ function refresh() {
 }
 
 function statusText(text, full, gains, ready) {
-  if (!online) return "Host is offline - hang tight";
+  if (!wb.online) return "Host is offline - hang tight";
   if (!state.letters) return "Building the planet...";
   if (state.phase === "done") return "Time's up";
   const seated = !!mySeat();
@@ -204,17 +203,9 @@ wb.on("view", (view) => {
 
 wb.on("players", drawScores);
 
-wb.on("host", (value) => {
-  online = value;
-  refresh();
-});
+wb.on("host", refresh);
 
-wb.ready.then(() => {
-  online = wb.online;
-  hint = readHint(wb.view);
-  apply(readState(wb.state));
-  typing.focus();
-});
+wb.ready.then(() => typing.focus());
 
 function countdown() {
   const left = state.phase === "play" ? Math.max(0, (state.ends - wb.now()) / 1000) : 0;
