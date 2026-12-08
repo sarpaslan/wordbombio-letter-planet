@@ -150,7 +150,7 @@ test("ending the match is tried again after a timeout, but not after a refusal",
   assert.equal(refused.result, null);
 });
 
-test("a match is called off at once when the pick quota is spent before a planet is built", async (ctx) => {
+test("a match is called off at once when the pick quota is spent or the language runs out of words before a planet is built", async (ctx) => {
   const logged = ctx.mock.method(console, "error", () => {});
   const spent: Pick = () => {
     throw new WordBombError("QUOTA_SPENT", "daily quota spent", 429, 3_600_000);
@@ -164,7 +164,11 @@ test("a match is called off at once when the pick quota is spent before a planet
   const opened = await open({}, spent, true);
   assert.equal(opened.result, "aborted");
   assert.equal(opened.game.started, false);
-  assert.equal(logged.mock.calls.filter((call) => String(call.arguments[0]).includes("calling the match off")).length, 2);
+  const few = await open({}, ({ exclude }) => WORDS.slice(0, 5).find((word) => !exclude.includes(word)) ?? null);
+  few.start();
+  await few.settle();
+  assert.equal(few.result, "aborted");
+  assert.equal(logged.mock.calls.filter((call) => String(call.arguments[0]).includes("calling the match off")).length, 3);
 });
 
 test("a match waits a little for words when picks keep failing, then is called off", async (ctx) => {
