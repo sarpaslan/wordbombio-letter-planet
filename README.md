@@ -91,7 +91,7 @@ The server owns the whole game. The client draws it and sends what players type.
 A few things worth knowing:
 
 - One rulebook on both sides. The client traces your word on every keystroke to light up the path, and on submit the server runs the exact same `trace()` from `client/rules.js` to decide the claim.
-- A word counts once per match, for anyone: the server adds each claim's word to `game.used`, which the SDK empties when a match starts, and refuses a repeat with `nope`.
+- A word counts once per match, for anyone: the server adds each claim's word to `game.used`, which the SDK empties when a match starts, and refuses a repeat with `nope`. `game.used` lives in memory, so a match picked up after a restart forgets the words played before it.
 - Ownership is two flat arrays in the state that the server changes in place, so a claim goes out as a few index patches, not the whole board.
 - As you type, your path goes out as a `trace` input at most every 110 ms, and the server puts it on your seat so everyone else sees it in your color.
 - The clock is a deadline on the shared clock: the state carries `ends` from `game.now()`, and the client counts down to it with `wb.now()`. Every wait in the room runs on the game's own timers and clock (`game.after`, `game.every`, `game.now()`): the end of the game, the hints, and the pause before a new planet, so none of them outlives the match or the room.
