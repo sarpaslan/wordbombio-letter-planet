@@ -1,5 +1,5 @@
 import { setTimeout as delay } from "node:timers/promises";
-import type { HostedGame, HostedPlayer, HostedSubmit } from "@wordbombio/sdk";
+import { WordBombError, type HostedGame, type HostedPlayer, type HostedSubmit } from "@wordbombio/sdk";
 import { claim, isPath, MIN_TILES, trace, type Board } from "../client/rules.js";
 import { Hints } from "./hints.js";
 import type { WordPool } from "./pool.js";
@@ -21,6 +21,8 @@ function field(data: unknown, key: string): unknown {
 }
 
 const pause = (ms: number, signal: AbortSignal) => delay(Math.max(0, ms), undefined, { signal }).catch(() => undefined);
+
+const retryable = (e: unknown) => e instanceof WordBombError && (e.code === "GAME_SERVER_DOWN" || e.code === "RATE_LIMITED");
 
 export class PlanetRoom {
   private readonly state: PlanetState;
@@ -134,7 +136,7 @@ export class PlanetRoom {
 
   private started(): void {
     if (this.state.phase === "play") this.resume();
-    else if (this.state.phase === "done") void this.end(this.ranking());
+    else if (this.state.phase === "done") this.end();
     else void this.begin();
   }
 
@@ -150,29 +152,29 @@ export class PlanetRoom {
     this.game.after(Math.max(0, this.state.ends - this.game.now()), () => this.finish());
   }
 
-  private async finish(): Promise<void> {
+  private finish(): void {
     if (this.state.phase !== "play") return;
     this.state.phase = "done";
     this.clearTraces();
     this.hints.reset();
-    await this.end(this.ranking());
+    this.end();
   }
 
-  private async end(ranking: string[]): Promise<void> {
+  private end(): void {
     const signal = this.game.signal;
-    try {
-      await this.game.end(ranking);
-    } catch (e) {
+    const result = this.result();
+    const ending = result.ranking.length ? this.game.end(result) : this.game.abort();
+    ending.catch((e: unknown) => {
       console.error(`[planet] ${this.game.key}: could not end the match:`, e instanceof Error ? e.message : e);
-      if (!signal.aborted) this.game.after(END_RETRY_MS, () => this.end(ranking));
-    }
+      if (!signal.aborted && retryable(e)) this.game.after(END_RETRY_MS, () => this.end());
+    });
   }
 
-  private ranking(): string[] {
-    return Object.entries(this.state.players)
+  private result(): { ranking: string[]; scores: Record<string, number> } {
+    const seats = Object.entries(this.state.players)
       .filter(([sid]) => this.game.players.has(sid))
-      .sort(([a, x], [b, y]) => y.n - x.n || (this.best.get(b) ?? 0) - (this.best.get(a) ?? 0) || x.c - y.c)
-      .map(([sid]) => sid);
+      .sort(([a, x], [b, y]) => y.n - x.n || (this.best.get(b) ?? 0) - (this.best.get(a) ?? 0) || x.c - y.c);
+    return { ranking: seats.map(([sid]) => sid), scores: Object.fromEntries(seats.map(([sid, seat]) => [sid, seat.n])) };
   }
 
   private recount(): void {

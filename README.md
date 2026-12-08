@@ -37,7 +37,7 @@ Same as `npm start`, but it uploads `client/` again every time you save a file i
 - Every tile remembers the length of the word that last claimed it, and your word only takes it if it's longer. Taller tiles were claimed by longer words, so you can see at a glance what's worth going after.
 - Each word works once per game, for anyone.
 - Stuck for 20 seconds? A tile starts to blink: a hidden word starts there.
-- When time runs out, players are ranked by tiles owned, and the longest word breaks ties.
+- When time runs out, players are ranked by tiles owned, and the longest word breaks ties. Word Bomb's results screen shows the tiles each player painted as their score.
 
 Before the host starts, you can type to warm up: paths light up but nothing gets claimed.
 
@@ -71,7 +71,8 @@ A few things worth knowing:
 - One rulebook on both sides. The client traces your word on every keystroke to light up the path, and on submit the server runs the exact same `trace()` from `client/rules.js` to decide the claim.
 - Ownership is two flat arrays in the state that the server changes in place, so a claim goes out as a few index patches, not the whole board.
 - As you type, your path goes out as a `trace` input at most every 110 ms, and the server puts it on your seat so everyone else sees it in your color.
-- The clock is a deadline on the shared clock: the state carries `ends` from `game.now()`, and the client counts down to it with `wb.now()`. The end of the game runs on `game.after` and the hints on `game.every`, so both stop on their own when the match ends. If ending the game fails (say the connection blips), it tries again a few seconds later.
+- The clock is a deadline on the shared clock: the state carries `ends` from `game.now()`, and the client counts down to it with `wb.now()`. The end of the game runs on `game.after` and the hints on `game.every`, so both stop on their own when the match ends.
+- The match ends with `game.end({ ranking, scores })`, the scores being the tiles each player owns, or with `game.abort()` when nobody is left to rank. When the game connection blips (`GAME_SERVER_DOWN`) or the server is busy (`RATE_LIMITED`), it tries again a few seconds later; any other error would come back every time, so it doesn't.
 - If the process restarts mid-game, the same board comes back from the last state and the clock keeps its deadline. If it restarts while a game is ending, it finishes ending that game.
 
 ### The look
