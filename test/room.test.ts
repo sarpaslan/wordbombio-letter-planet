@@ -122,6 +122,34 @@ test("a word the dictionary refuses paints nothing", async () => {
   assert.ok(t.game.state.own.every((owner) => owner === -1));
 });
 
+test("ending the match is tried again after a timeout, but not after a refusal", async (ctx) => {
+  ctx.mock.method(console, "error", () => {});
+  const slow = await open();
+  const end = slow.game.end.bind(slow.game);
+  let tries = 0;
+  slow.game.end = (result) => (++tries === 1 ? Promise.reject(new WordBombError("TIMEOUT", "no answer")) : end(result));
+  slow.start();
+  slow.advance(150_000);
+  await slow.settle();
+  assert.equal(slow.result, null);
+  slow.advance(3_000);
+  assert.equal(tries, 2);
+  assert.deepEqual(slow.result, { ranking: ["s1", "s2"], scores: { s1: 0, s2: 0 } });
+  const refused = await open();
+  let refusals = 0;
+  refused.game.end = () => {
+    refusals++;
+    return Promise.reject(new WordBombError("INVALID", "bad result"));
+  };
+  refused.start();
+  refused.advance(150_000);
+  await refused.settle();
+  refused.advance(30_000);
+  await refused.settle();
+  assert.equal(refusals, 1);
+  assert.equal(refused.result, null);
+});
+
 test("a match is called off at once when the pick quota is spent before a planet is built", async (ctx) => {
   const logged = ctx.mock.method(console, "error", () => {});
   const spent: Pick = () => {

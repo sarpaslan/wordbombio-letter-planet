@@ -36,7 +36,7 @@ Same as `npm start`, but it uploads `client/` again every time you save a file i
 npm test
 ```
 
-The tests run `PlanetRoom` on `createTestGame` from `@wordbombio/sdk/testing`, a real game with no network and a clock they move by hand, and its words come from `createTestWords`, so they need no key and connect to nothing. They play a match from start to end and check the scores, the host's match length and hints, words refused as not in the dictionary or already played, players leaving, and a match called off when no planet can be built.
+The tests run `PlanetRoom` on `createTestGame` from `@wordbombio/sdk/testing`, a real game with no network and a clock they move by hand, and its words come from `createTestWords`, so they need no key and connect to nothing. They play a match from start to end and check the scores, the host's match length and hints, words refused as not in the dictionary or already played, players leaving, ending tried again after a timeout but not after a refusal, and a match called off when no planet can be built.
 
 ## How it plays
 
