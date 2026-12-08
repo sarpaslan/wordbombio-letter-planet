@@ -27,7 +27,6 @@ const retryable = (e: unknown) => e instanceof WordBombError && (e.code === "GAM
 export class PlanetRoom {
   private readonly state: PlanetState;
   private readonly hints: Hints;
-  private readonly used = new Set<string>();
   private readonly best = new Map<string, number>();
   private seeds: Seed[] = [];
   private ready: Promise<void> = Promise.resolve();
@@ -121,7 +120,6 @@ export class PlanetRoom {
     const signal = this.game.signal;
     await this.ready;
     if (signal.aborted) return;
-    this.used.clear();
     this.best.clear();
     this.hints.reset();
     this.state.own.fill(-1);
@@ -147,7 +145,7 @@ export class PlanetRoom {
 
   private run(): void {
     this.game.every(HINT_MS, () => {
-      if (this.state.phase === "play") this.hints.tick(this.state, this.board(), this.seeds, this.used);
+      if (this.state.phase === "play") this.hints.tick(this.state, this.board(), this.seeds, this.game.used);
     });
     this.game.after(Math.max(0, this.state.ends - this.game.now()), () => this.finish());
   }
@@ -199,14 +197,14 @@ export class PlanetRoom {
     if (this.state.phase !== "play" || !seat) return;
     seat.tr = [];
     if (!valid && !folded) return this.refuse(player.sid, word, "word");
-    if (this.used.has(word)) return this.refuse(player.sid, word, "used");
+    if (this.game.used.has(word)) return this.refuse(player.sid, word, "used");
     const board = this.board();
     const path = trace(board, word, seat.c);
     if (!path) return this.refuse(player.sid, word, "path");
     if (path.length < MIN_TILES) return this.refuse(player.sid, word, "short");
     const changed = claim(board, path, seat.c);
     if (!changed.length) return this.refuse(player.sid, word, "weak");
-    this.used.add(word);
+    this.game.used.add(word);
     this.best.set(player.sid, Math.max(this.best.get(player.sid) ?? 0, path.length));
     this.recount();
     this.hints.claimed(player.sid);

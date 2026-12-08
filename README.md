@@ -69,6 +69,7 @@ The server owns the whole game. The client draws it and sends what players type.
 A few things worth knowing:
 
 - One rulebook on both sides. The client traces your word on every keystroke to light up the path, and on submit the server runs the exact same `trace()` from `client/rules.js` to decide the claim.
+- A word counts once per match, for anyone: the server adds each claim's word to `game.used`, which the SDK empties when a match starts, and refuses a repeat with `nope`.
 - Ownership is two flat arrays in the state that the server changes in place, so a claim goes out as a few index patches, not the whole board.
 - As you type, your path goes out as a `trace` input at most every 110 ms, and the server puts it on your seat so everyone else sees it in your color.
 - The clock is a deadline on the shared clock: the state carries `ends` from `game.now()`, and the client counts down to it with `wb.now()`. The end of the game runs on `game.after` and the hints on `game.every`, so both stop on their own when the match ends.
