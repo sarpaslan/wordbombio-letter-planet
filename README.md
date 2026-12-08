@@ -30,6 +30,14 @@ npm run dev
 
 Same as `npm start`, but it uploads `client/` again every time you save a file in it, and open rooms reload the game right away. Changes to `server.ts`, `src/`, or the `client/planet.js` and `client/rules.js` the server shares still need a restart.
 
+## Test it
+
+```sh
+npm test
+```
+
+The tests run `PlanetRoom` on `createTestGame` from `@wordbombio/sdk/testing`, a real game with no network and a clock they move by hand, and its words come from `createTestWords`, so they need no key and connect to nothing. They play a match from start to end and check the scores, the host's match length and hints, a word refused as already played, and players leaving.
+
 ## How it plays
 
 - A game lasts 2:30 unless the host picks another length. Everyone plays at once, no turns.
@@ -68,6 +76,7 @@ The server owns the whole game. The client draws it and sends what players type.
 | `src/hints.ts` | Private hints for players who are stuck |
 | `src/random.ts` | Random helpers |
 | `src/client.d.ts` | Types for the two client modules the server imports |
+| `test/room.test.ts` | Whole matches on the SDK's test game, with no key or connection |
 | `client/index.html`, `style.css` | A canvas and one hidden text input, with `main.js` as an ES module |
 | `client/planet.js`, `rules.js` | The planet's tiles and neighbors, and tracing and claiming. The server imports these same files |
 | `client/main.js` | Wires `wb`, typing, the HUD and the 3D scene together |
