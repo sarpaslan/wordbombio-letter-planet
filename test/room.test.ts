@@ -53,8 +53,10 @@ test("a match plays from start to end and scores the tiles each player painted",
   assert.equal(t.game.state.players.s1.n, 4);
   assert.equal(t.game.state.players.s2.n, 3);
   t.advance(149_000);
+  await t.settle();
   assert.equal(t.result, null);
   t.advance(1_000);
+  await t.settle();
   assert.deepEqual(t.result, { ranking: ["s1", "s2"], scores: { s1: 4, s2: 3 } });
   assert.equal(t.game.state.phase, "wait");
   assert.deepEqual(t.errors, []);
@@ -66,6 +68,7 @@ test("the match lasts as long as the host picked", async () => {
   t.start();
   assert.equal(t.game.state.ends, t.now() + 60_000);
   t.advance(60_000);
+  await t.settle();
   assert.deepEqual(t.result, { ranking: ["s1", "s2"], scores: { s1: 0, s2: 0 } });
 });
 
@@ -99,6 +102,7 @@ test("a player who leaves loses their tiles and their place in the results", asy
   assert.equal(t.game.state.players.s1, undefined);
   assert.equal(t.game.state.own.filter((owner) => owner !== -1).length, 3);
   t.advance(150_000);
+  await t.settle();
   assert.deepEqual(t.result, { ranking: ["s2"], scores: { s2: 3 } });
 });
 
@@ -106,8 +110,10 @@ test("the match is called off when the last player leaves", async () => {
   const t = await open();
   t.start();
   t.leave("s1");
+  await t.settle();
   assert.equal(t.result, null);
   t.leave("s2");
+  await t.settle();
   assert.equal(t.result, "aborted");
   assert.equal(t.game.started, false);
 });
@@ -133,6 +139,7 @@ test("ending the match is tried again after a timeout, but not after a refusal",
   await slow.settle();
   assert.equal(slow.result, null);
   slow.advance(3_000);
+  await slow.settle();
   assert.equal(tries, 2);
   assert.deepEqual(slow.result, { ranking: ["s1", "s2"], scores: { s1: 0, s2: 0 } });
   const refused = await open();
