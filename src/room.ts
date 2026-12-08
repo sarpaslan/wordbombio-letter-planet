@@ -118,7 +118,8 @@ export class PlanetRoom {
     this.best.clear();
     this.hints.reset();
     this.clearTraces();
-    this.state.ends = Math.round(this.game.now() + this.game.options.seconds * 1000);
+    this.state.total = this.game.options.seconds;
+    this.state.ends = Math.round(this.game.now() + this.state.total * 1000);
     this.state.phase = "play";
     this.run();
   }

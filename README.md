@@ -59,7 +59,7 @@ Hosts pick these in the room settings before a match:
 | Match length (seconds) | 60 to 300 in steps of 30, 150 by default |
 | Hints for stuck players | On by default |
 
-`src/options.ts` declares them and `server.ts` passes them to `bot.mode`. The server reads `game.options` when a match starts, and the client shows the coming match's length from `wb.options.seconds` while the room waits, so it changes the moment the host picks another one.
+`src/options.ts` declares them and `server.ts` passes them to `bot.mode`. The server reads `game.options` when a match starts and keeps that match's length in the state, and the client shows the coming match's length from `wb.options.seconds` while the room waits, so it changes the moment the host picks another one.
 
 ## How the code is laid out
 
@@ -114,6 +114,7 @@ State, seen by everyone:
 | `own` | The seat slot that owns each tile, -1 for nobody |
 | `len` | The length of the word that last claimed each tile |
 | `ends` | When the game ends, on the shared clock, 0 while waiting |
+| `total` | The running game's length in seconds |
 | `players` | By session id: `{ c, n, tr }`, the seat slot, tiles owned and live trace |
 
 Each player's view: `{ h, n }` (the hint tile and the hidden word's length) or `{}`.
