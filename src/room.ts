@@ -18,7 +18,7 @@ function field(data: unknown, key: string): unknown {
   return typeof data === "object" && data !== null ? Reflect.get(data, key) : undefined;
 }
 
-const retryable = (e: unknown) => e instanceof WordBombError && (e.code === "GAME_SERVER_DOWN" || e.code === "RATE_LIMITED");
+const PASSING = new Set(["GAME_SERVER_DOWN", "RATE_LIMITED", "TIMEOUT"]);
 
 export class PlanetRoom {
   private readonly state: PlanetState;
@@ -158,7 +158,7 @@ export class PlanetRoom {
     const ending = result.ranking.length ? this.game.end(result) : this.game.abort();
     ending.catch((e: unknown) => {
       console.error(`[planet] ${this.game.key}: could not end the match:`, e instanceof Error ? e.message : e);
-      if (!signal.aborted && retryable(e)) this.game.after(END_RETRY_MS, () => this.end());
+      if (!signal.aborted && e instanceof WordBombError && PASSING.has(e.code)) this.game.after(END_RETRY_MS, () => this.end());
     });
   }
 
