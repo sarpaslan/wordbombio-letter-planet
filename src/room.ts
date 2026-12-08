@@ -36,6 +36,7 @@ export class PlanetRoom {
     this.hints = new Hints(game);
     game.state = this.state;
     if (this.state.phase === "wait") this.reset();
+    else if (this.state.phase === "done") this.end();
     game.on("join", ({ player }) => this.seat(player));
     game.on("change", ({ player }) => this.seat(player));
     game.on("leave", ({ player }) => this.unseat(player.sid));
@@ -126,7 +127,6 @@ export class PlanetRoom {
 
   private started(): void {
     if (this.state.phase === "play") this.resume();
-    else if (this.state.phase === "done") this.end();
     else if (this.ready) this.begin();
   }
 
