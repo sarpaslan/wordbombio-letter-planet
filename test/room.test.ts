@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { setImmediate } from "node:timers/promises";
 import { createTestGame, createTestWords } from "@wordbombio/sdk/testing";
 import { options } from "../src/options.js";
 import { WordPool } from "../src/pool.js";
@@ -17,7 +16,7 @@ async function open(values: { seconds?: number; hints?: boolean } = {}) {
     },
     { options: { defs: options, values }, players: [{ name: "Ann" }, { name: "Bob" }] },
   );
-  await setImmediate();
+  await t.settle();
   return t;
 }
 
@@ -52,6 +51,8 @@ test("a match plays from start to end and scores the tiles each player painted",
   assert.equal(t.result, null);
   t.advance(1_000);
   assert.deepEqual(t.result, { ranking: ["s1", "s2"], scores: { s1: 4, s2: 3 } });
+  assert.equal(t.game.state.phase, "done");
+  await t.settle();
   assert.equal(t.game.state.phase, "wait");
   assert.deepEqual(t.errors, []);
 });
@@ -105,5 +106,6 @@ test("the match is called off when the last player leaves", async () => {
   assert.equal(t.result, null);
   t.leave("s2");
   assert.equal(t.result, "aborted");
+  await t.settle();
   assert.equal(t.game.started, false);
 });
