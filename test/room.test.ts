@@ -191,14 +191,15 @@ test("a match waits a little for words when picks keep failing, then is called o
   assert.equal(late.result, null);
   busy = true;
   const never = await open({}, flaky);
+  never.advance(1_000);
   never.start();
   await never.settle();
-  for (let wait = 0; wait < 2; wait++) {
-    never.advance(3_000);
+  for (let waited = 0; waited < 8_500; waited += 500) {
+    never.advance(500);
     await never.settle();
   }
   assert.equal(never.result, null);
-  never.advance(3_000);
+  never.advance(500);
   await never.settle();
   assert.equal(never.result, "aborted");
 });
