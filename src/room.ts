@@ -1,4 +1,3 @@
-import { setTimeout as delay } from "node:timers/promises";
 import { WordBombError, type HostedGame, type HostedPlayer, type HostedSubmit } from "@wordbombio/sdk";
 import { claim, isPath, MIN_TILES, trace, type Board } from "../client/rules.js";
 import { Hints } from "./hints.js";
@@ -20,8 +19,6 @@ function field(data: unknown, key: string): unknown {
   return typeof data === "object" && data !== null ? Reflect.get(data, key) : undefined;
 }
 
-const pause = (ms: number, signal: AbortSignal) => delay(Math.max(0, ms), undefined, { signal }).catch(() => undefined);
-
 const retryable = (e: unknown) => e instanceof WordBombError && (e.code === "GAME_SERVER_DOWN" || e.code === "RATE_LIMITED");
 
 export class PlanetRoom {
@@ -29,7 +26,7 @@ export class PlanetRoom {
   private readonly hints: Hints;
   private readonly best = new Map<string, number>();
   private seeds: Seed[] = [];
-  private ready: Promise<void> = Promise.resolve();
+  private ready = false;
 
   constructor(
     private readonly game: HostedGame,
@@ -86,23 +83,22 @@ export class PlanetRoom {
     const hold = this.state.phase === "done" ? HOLD_MS : 0;
     this.state.phase = "wait";
     this.state.ends = 0;
+    this.ready = false;
     this.clearTraces();
     this.hints.reset();
-    this.ready = this.build(this.game.signal, hold);
+    void this.build(this.game.signal, this.game.now() + hold);
   }
 
-  private async build(signal: AbortSignal, hold: number): Promise<void> {
-    const until = Date.now() + hold;
-    while (!signal.aborted) {
-      const words = await this.pool.sample(this.game.language, BOARD_WORDS);
-      if (signal.aborted) return;
-      if (words.length >= MIN_WORDS) {
-        await pause(until - Date.now(), signal);
-        if (!signal.aborted) this.lay(words);
-        return;
-      }
+  private async build(signal: AbortSignal, at: number): Promise<void> {
+    const words = await this.pool.sample(this.game.language, BOARD_WORDS);
+    if (signal.aborted) return;
+    if (words.length < MIN_WORDS) {
       console.error(`[planet] ${this.game.key}: only ${words.length} ${this.game.language} words so far, trying again`);
-      await pause(RETRY_MS, signal);
+      this.game.after(RETRY_MS, () => this.build(signal, at));
+    } else if (this.game.now() < at) {
+      this.game.after(at - this.game.now(), () => this.lay(words));
+    } else {
+      this.lay(words);
     }
   }
 
@@ -114,17 +110,13 @@ export class PlanetRoom {
     this.state.len.fill(0);
     this.recount();
     this.state.planet++;
+    this.ready = true;
+    if (this.game.started) this.begin();
   }
 
-  private async begin(): Promise<void> {
-    const signal = this.game.signal;
-    await this.ready;
-    if (signal.aborted) return;
+  private begin(): void {
     this.best.clear();
     this.hints.reset();
-    this.state.own.fill(-1);
-    this.state.len.fill(0);
-    this.recount();
     this.clearTraces();
     this.state.total = MATCH_SECONDS;
     this.state.ends = Math.round(this.game.now() + MATCH_SECONDS * 1000);
@@ -135,7 +127,7 @@ export class PlanetRoom {
   private started(): void {
     if (this.state.phase === "play") this.resume();
     else if (this.state.phase === "done") this.end();
-    else void this.begin();
+    else if (this.ready) this.begin();
   }
 
   private resume(): void {

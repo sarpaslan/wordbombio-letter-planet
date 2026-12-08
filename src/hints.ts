@@ -9,18 +9,20 @@ const STUCK_MS = 20000;
 export class Hints {
   private readonly lastClaim = new Map<string, number>();
   private readonly given = new Map<string, Seed>();
-  private since = Date.now();
+  private since: number;
 
-  constructor(private readonly game: HostedGame) {}
+  constructor(private readonly game: HostedGame) {
+    this.since = game.now();
+  }
 
   reset(): void {
     for (const sid of [...this.given.keys()]) this.drop(sid);
     this.lastClaim.clear();
-    this.since = Date.now();
+    this.since = this.game.now();
   }
 
   claimed(sid: string): void {
-    this.lastClaim.set(sid, Date.now());
+    this.lastClaim.set(sid, this.game.now());
     this.drop(sid);
   }
 
@@ -29,7 +31,7 @@ export class Hints {
   }
 
   tick(state: PlanetState, board: Board, seeds: readonly Seed[], used: ReadonlySet<string>): void {
-    const now = Date.now();
+    const now = this.game.now();
     for (const [sid, seat] of Object.entries(state.players)) {
       const useful = (seed: Seed) => !used.has(seed.word) && seed.path.some((tile) => flips(board, tile, seat.c, seed.path.length));
       const given = this.given.get(sid);
