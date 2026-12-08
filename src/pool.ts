@@ -21,6 +21,10 @@ export class WordPool {
     return shuffle([...bank.words]).slice(0, count);
   }
 
+  stalled(language: string): boolean {
+    return Date.now() < this.spentUntil || this.bank(language).dry;
+  }
+
   private bank(language: string): Bank {
     let bank = this.banks.get(language);
     if (!bank) {

@@ -11,6 +11,7 @@ const RETRY_MS = 3000;
 const HOLD_MS = 6000;
 const HINT_MS = 1000;
 const END_RETRY_MS = 3000;
+const START_TRIES = 4;
 
 type Refusal = "short" | "word" | "used" | "path" | "weak";
 
@@ -26,6 +27,8 @@ export class PlanetRoom {
   private readonly best = new Map<string, number>();
   private seeds: Seed[] = [];
   private ready = false;
+  private short = false;
+  private misses = 0;
 
   constructor(
     private readonly game: PlanetGame,
@@ -85,21 +88,26 @@ export class PlanetRoom {
     this.state.phase = "wait";
     this.state.ends = 0;
     this.ready = false;
+    this.short = false;
+    this.misses = 0;
     this.clearTraces();
     this.hints.reset();
     void this.build(this.game.signal, this.game.now() + hold);
   }
 
   private async build(signal: AbortSignal, at: number): Promise<void> {
-    const words = await this.pool.sample(this.game.language, BOARD_WORDS);
+    const language = this.game.language;
+    const words = await this.pool.sample(language, BOARD_WORDS);
     if (signal.aborted) return;
-    if (words.length < MIN_WORDS) {
-      console.error(`[planet] ${this.game.key}: only ${words.length} ${this.game.language} words so far, trying again`);
-      this.game.after(RETRY_MS, () => this.build(signal, at));
-    } else if (this.game.now() < at) {
-      this.game.after(at - this.game.now(), () => this.lay(words));
+    this.short = words.length < MIN_WORDS;
+    if (!this.short) {
+      if (this.game.now() < at) this.game.after(at - this.game.now(), () => this.lay(words));
+      else this.lay(words);
+    } else if (this.game.started && (this.pool.stalled(language) || ++this.misses >= START_TRIES)) {
+      this.callOff();
     } else {
-      this.lay(words);
+      console.error(`[planet] ${this.game.key}: only ${words.length} ${language} words so far, trying again`);
+      this.game.after(RETRY_MS, () => this.build(signal, at));
     }
   }
 
@@ -128,6 +136,7 @@ export class PlanetRoom {
   private started(): void {
     if (this.state.phase === "play") this.resume();
     else if (this.ready) this.begin();
+    else if (this.short && this.pool.stalled(this.game.language)) this.callOff();
   }
 
   private resume(): void {
@@ -152,13 +161,23 @@ export class PlanetRoom {
     this.end();
   }
 
+  private callOff(): void {
+    console.error(`[planet] ${this.game.key}: not enough ${this.game.language} words for a planet, calling the match off`);
+    this.close(() => this.game.abort());
+  }
+
   private end(): void {
+    this.close(() => {
+      const result = this.result();
+      return result.ranking.length ? this.game.end(result) : this.game.abort();
+    });
+  }
+
+  private close(ending: () => Promise<void>): void {
     const signal = this.game.signal;
-    const result = this.result();
-    const ending = result.ranking.length ? this.game.end(result) : this.game.abort();
-    ending.catch((e: unknown) => {
+    ending().catch((e: unknown) => {
       console.error(`[planet] ${this.game.key}: could not end the match:`, e instanceof Error ? e.message : e);
-      if (!signal.aborted && e instanceof WordBombError && PASSING.has(e.code)) this.game.after(END_RETRY_MS, () => this.end());
+      if (!signal.aborted && e instanceof WordBombError && PASSING.has(e.code)) this.game.after(END_RETRY_MS, () => this.close(ending));
     });
   }
 

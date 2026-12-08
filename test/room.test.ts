@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { WordBombError } from "@wordbombio/sdk";
 import { createTestGame, createTestWords } from "@wordbombio/sdk/testing";
 import { options } from "../src/options.js";
 import { WordPool } from "../src/pool.js";
@@ -8,13 +9,17 @@ import { TILES, type PlanetGame } from "../src/state.js";
 
 const WORDS = ["PLANET", "ORBIT", "COMET", "METEOR", "GALAXY", "NEBULA", "ROCKET", "SATURN", "CRATER", "LUNAR", "SOLAR", "COSMOS", "ASTRAL", "ECLIPSE", "ZENITH", "QUASAR"];
 
-async function open(values: { seconds?: number; hints?: boolean } = {}) {
-  const pool = new WordPool(createTestWords({ pick: ({ exclude }) => WORDS.find((word) => !exclude.includes(word)) ?? null }));
+type Pick = NonNullable<NonNullable<Parameters<typeof createTestWords>[0]>["pick"]>;
+
+const listed: Pick = ({ exclude }) => WORDS.find((word) => !exclude.includes(word)) ?? null;
+
+async function open(values: { seconds?: number; hints?: boolean } = {}, pick: Pick = listed, started = false) {
+  const pool = new WordPool(createTestWords({ pick }));
   const t = createTestGame(
     (game: PlanetGame) => {
       new PlanetRoom(game, pool);
     },
-    { options: { defs: options, values }, players: [{ name: "Ann" }, { name: "Bob" }] },
+    { options: { defs: options, values }, players: [{ name: "Ann" }, { name: "Bob" }], started },
   );
   await t.settle();
   return t;
@@ -105,4 +110,51 @@ test("the match is called off when the last player leaves", async () => {
   t.leave("s2");
   assert.equal(t.result, "aborted");
   assert.equal(t.game.started, false);
+});
+
+test("a match is called off at once when the pick quota is spent before a planet is built", async (ctx) => {
+  const logged = ctx.mock.method(console, "error", () => {});
+  const spent: Pick = () => {
+    throw new WordBombError("QUOTA_SPENT", "daily quota spent", 429, 3_600_000);
+  };
+  const waiting = await open({}, spent);
+  assert.equal(waiting.game.state.letters.length, 0);
+  waiting.start();
+  await waiting.settle();
+  assert.equal(waiting.result, "aborted");
+  assert.equal(waiting.game.started, false);
+  const opened = await open({}, spent, true);
+  assert.equal(opened.result, "aborted");
+  assert.equal(opened.game.started, false);
+  assert.equal(logged.mock.calls.filter((call) => String(call.arguments[0]).includes("calling the match off")).length, 2);
+});
+
+test("a match waits a little for words when picks keep failing, then is called off", async (ctx) => {
+  ctx.mock.method(console, "error", () => {});
+  let busy = true;
+  const flaky: Pick = (query) => {
+    if (busy) throw new WordBombError("RATE_LIMITED", "busy", 429);
+    return listed(query);
+  };
+  const late = await open({}, flaky);
+  late.start();
+  late.advance(3_000);
+  await late.settle();
+  assert.equal(late.game.state.phase, "wait");
+  busy = false;
+  late.advance(3_000);
+  await late.settle();
+  assert.equal(late.game.state.phase, "play");
+  assert.equal(late.result, null);
+  busy = true;
+  const never = await open({}, flaky);
+  never.start();
+  for (let wait = 0; wait < 3; wait++) {
+    never.advance(3_000);
+    await never.settle();
+  }
+  assert.equal(never.result, null);
+  never.advance(3_000);
+  await never.settle();
+  assert.equal(never.result, "aborted");
 });

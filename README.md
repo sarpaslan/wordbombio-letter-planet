@@ -36,7 +36,7 @@ Same as `npm start`, but it uploads `client/` again every time you save a file i
 npm test
 ```
 
-The tests run `PlanetRoom` on `createTestGame` from `@wordbombio/sdk/testing`, a real game with no network and a clock they move by hand, and its words come from `createTestWords`, so they need no key and connect to nothing. They play a match from start to end and check the scores, the host's match length and hints, a word refused as already played, and players leaving.
+The tests run `PlanetRoom` on `createTestGame` from `@wordbombio/sdk/testing`, a real game with no network and a clock they move by hand, and its words come from `createTestWords`, so they need no key and connect to nothing. They play a match from start to end and check the scores, the host's match length and hints, a word refused as already played, players leaving, and a match called off when no planet can be built.
 
 ## How it plays
 
@@ -95,7 +95,7 @@ A few things worth knowing:
 - Ownership is two flat arrays in the state that the server changes in place, so a claim goes out as a few index patches, not the whole board.
 - As you type, your path goes out as a `trace` input at most every 110 ms, and the server puts it on your seat so everyone else sees it in your color.
 - The clock is a deadline on the shared clock: the state carries `ends` from `game.now()`, and the client counts down to it with `wb.now()`. Every wait in the room runs on the game's own timers and clock (`game.after`, `game.every`, `game.now()`): the end of the game, the hints, and the pause before a new planet, so none of them outlives the match or the room.
-- The match ends with `game.end({ ranking, scores })`, the scores being the tiles each player owns, or with `game.abort()` when nobody is left to rank. When the game connection blips (`GAME_SERVER_DOWN`), the server is busy (`RATE_LIMITED`) or no answer comes within 8 seconds (`TIMEOUT`), it tries again a few seconds later; any other error would come back every time, so it doesn't. A retry after an end that did land gets `INVALID`, since no match is running, which ends the loop.
+- The match ends with `game.end({ ranking, scores })`, the scores being the tiles each player owns, or with `game.abort()` when nobody is left to rank or there aren't 12 words to build a planet from. When the game connection blips (`GAME_SERVER_DOWN`), the server is busy (`RATE_LIMITED`) or no answer comes within 8 seconds (`TIMEOUT`), it tries again a few seconds later; any other error would come back every time, so it doesn't. A retry after an end that did land gets `INVALID`, since no match is running, which ends the loop.
 - If the process restarts mid-game, the same board comes back from the last state and the clock keeps its deadline. If it restarts while a game is ending, it finishes ending that game. Hints from before the restart are cleared, since the hidden words lived in memory.
 
 ### The look
@@ -127,5 +127,6 @@ Inputs: `trace { t }` while typing, and `wb.submit(word)`.
 
 - **The app shows as offline in the room.** The process isn't running or couldn't log in, so check the terminal. If it says `MODE_OFF`, turn on Game mode in the application's settings and leave the process running: it starts hosting on its own. `FORBIDDEN` means the game server refused it: Game mode is off, the application is deleted or banned, or its owner's account can't run applications.
 - **Key errors.** `INVALID` means `WORDBOMB_KEY` is missing or doesn't look like a key, and `AUTH_FAILED` means the key is wrong or was reset. Copy it again from https://wordbomb.io/bots into `.env` in this folder.
-- **Nothing happens when the game starts.** Make sure the room has App mode and your application picked, and that the terminal printed `hosting room ...`. The game starts once the first board is built from Words API picks, so if the planet says it's still building and the terminal keeps saying it's trying again, wait a minute and start again.
-- **`QUOTA_SPENT` in the terminal.** The application used today's 10,000 `pick` calls. Rooms keep building planets from the words already picked (up to 480 per language), and a language with too few of them waits for the quota to reset at 00:00 UTC.
+- **Nothing happens when the game starts.** Make sure the room has App mode and your application picked, and that the terminal printed `hosting room ...`.
+- **The match is called off right after it starts.** The room had no planet yet, and the terminal says `calling the match off`. A planet needs at least 12 words from Words API picks. When picks keep failing, the match waits for them about 10 seconds before it's called off, and when the language has no more words to pick or the quota is spent, it's called off at once. Start again once the terminal stops saying it's trying again.
+- **`QUOTA_SPENT` in the terminal.** The application used today's 10,000 `pick` calls. Rooms keep building planets from the words already picked (up to 480 per language), and in a language with fewer than 12 of them every match is called off until the quota resets at 00:00 UTC.
