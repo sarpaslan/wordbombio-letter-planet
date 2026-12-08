@@ -12,6 +12,7 @@ export class Hints {
 
   constructor(private readonly game: PlanetGame) {
     this.since = game.now();
+    for (const sid of game.players.keys()) game.view(sid, {});
   }
 
   reset(): void {

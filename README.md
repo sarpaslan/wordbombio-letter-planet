@@ -96,7 +96,7 @@ A few things worth knowing:
 - As you type, your path goes out as a `trace` input at most every 110 ms, and the server puts it on your seat so everyone else sees it in your color.
 - The clock is a deadline on the shared clock: the state carries `ends` from `game.now()`, and the client counts down to it with `wb.now()`. Every wait in the room runs on the game's own timers and clock (`game.after`, `game.every`, `game.now()`): the end of the game, the hints, and the pause before a new planet, so none of them outlives the match or the room.
 - The match ends with `game.end({ ranking, scores })`, the scores being the tiles each player owns, or with `game.abort()` when nobody is left to rank. When the game connection blips (`GAME_SERVER_DOWN`) or the server is busy (`RATE_LIMITED`), it tries again a few seconds later; any other error would come back every time, so it doesn't.
-- If the process restarts mid-game, the same board comes back from the last state and the clock keeps its deadline. If it restarts while a game is ending, it finishes ending that game.
+- If the process restarts mid-game, the same board comes back from the last state and the clock keeps its deadline. If it restarts while a game is ending, it finishes ending that game. Hints from before the restart are cleared, since the hidden words lived in memory.
 
 ### The look
 
