@@ -121,17 +121,17 @@ function refresh() {
 }
 
 function statusText(text, full, gains, ready) {
-  if (!wb.online) return "Host is offline - hang tight";
+  if (!wb.online) return "Host is offline, hang tight";
   if (!state.letters) return "Building the planet...";
   if (state.phase === "done") return "Time's up";
   const seated = !!mySeat();
   if (!text) {
-    if (state.phase === "wait") return seated ? "Waiting for the host - type to warm up" : "Waiting for the host to start";
+    if (state.phase === "wait") return seated ? "Waiting for the host, type to warm up" : "Waiting for the host to start";
     if (!seated) return "You're watching this one";
-    return hint ? `Psst - a ${hint.length}-letter word starts on the blinking tile` : "Type a word you can trace";
+    return hint ? `Psst, a ${hint.length}-letter word starts on the blinking tile` : "Type a word you can trace";
   }
   if (!full) return "Can't trace that";
-  if (state.phase === "wait") return "That works - claims open at the start";
+  if (state.phase === "wait") return "That works, claims open at the start";
   if (!seated) return "You're watching this one";
   if (preview.path.length < MIN_TILES) return `${MIN_TILES}+ letters`;
   if (played.has(text)) return "Already played";
@@ -157,7 +157,7 @@ function onEnter() {
   wake();
   const text = typing.value;
   if (!text || !state.letters) return;
-  if (state.phase === "wait") return reject("Not yet - wait for the start");
+  if (state.phase === "wait") return reject("Not yet, wait for the start");
   if (!canClaim()) return;
   if (preview.end !== text.length) return reject("Can't trace that");
   if (preview.path.length < MIN_TILES) return reject(`${MIN_TILES}+ letters`);
