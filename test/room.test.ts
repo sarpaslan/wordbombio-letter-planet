@@ -73,7 +73,7 @@ test("a stuck player gets a hint, unless the host turned hints off", async () =>
   const quiet = await open({ hints: false });
   quiet.start();
   quiet.advance(21_000);
-  assert.equal(quiet.view("s1"), null);
+  assert.deepEqual(quiet.view("s1"), {});
 });
 
 test("a word already played this match is refused", async () => {
