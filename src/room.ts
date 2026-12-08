@@ -27,7 +27,7 @@ export class PlanetRoom {
   private readonly best = new Map<string, number>();
   private seeds: Seed[] = [];
   private ready = false;
-  private short = false;
+  private again: (() => void) | null = null;
   private misses = 0;
 
   constructor(
@@ -88,7 +88,7 @@ export class PlanetRoom {
     this.state.phase = "wait";
     this.state.ends = 0;
     this.ready = false;
-    this.short = false;
+    this.again = null;
     this.misses = 0;
     this.clearTraces();
     this.hints.reset();
@@ -99,15 +99,19 @@ export class PlanetRoom {
     const language = this.game.language;
     const words = await this.pool.sample(language, BOARD_WORDS);
     if (signal.aborted) return;
-    this.short = words.length < MIN_WORDS;
-    if (!this.short) {
+    if (words.length >= MIN_WORDS) {
       if (this.game.now() < at) this.game.after(at - this.game.now(), () => this.lay(words));
       else this.lay(words);
     } else if (this.game.started && (this.pool.stalled(language) || ++this.misses >= START_TRIES)) {
       this.callOff();
     } else {
       console.error(`[planet] ${this.game.key}: only ${words.length} ${language} words so far, trying again`);
-      this.game.after(RETRY_MS, () => this.build(signal, at));
+      const cancel = this.game.after(RETRY_MS, () => this.again?.());
+      this.again = () => {
+        cancel();
+        this.again = null;
+        void this.build(signal, at);
+      };
     }
   }
 
@@ -136,7 +140,7 @@ export class PlanetRoom {
   private started(): void {
     if (this.state.phase === "play") this.resume();
     else if (this.ready) this.begin();
-    else if (this.short && this.pool.stalled(this.game.language)) this.callOff();
+    else this.again?.();
   }
 
   private resume(): void {

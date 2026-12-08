@@ -176,6 +176,7 @@ test("a match waits a little for words when picks keep failing, then is called o
   };
   const late = await open({}, flaky);
   late.start();
+  await late.settle();
   late.advance(3_000);
   await late.settle();
   assert.equal(late.game.state.phase, "wait");
@@ -187,7 +188,8 @@ test("a match waits a little for words when picks keep failing, then is called o
   busy = true;
   const never = await open({}, flaky);
   never.start();
-  for (let wait = 0; wait < 3; wait++) {
+  await never.settle();
+  for (let wait = 0; wait < 2; wait++) {
     never.advance(3_000);
     await never.settle();
   }
@@ -195,4 +197,32 @@ test("a match waits a little for words when picks keep failing, then is called o
   never.advance(3_000);
   await never.settle();
   assert.equal(never.result, "aborted");
+});
+
+test("starting while the planet waits to try again builds it at once, and calls the match off only once", async (ctx) => {
+  const logged = ctx.mock.method(console, "error", () => {});
+  let busy = true;
+  const flaky: Pick = (query) => {
+    if (busy) throw new WordBombError("RATE_LIMITED", "busy", 429);
+    return listed(query);
+  };
+  const ready = await open({}, flaky);
+  busy = false;
+  ready.start();
+  await ready.settle();
+  assert.equal(ready.game.state.phase, "play");
+  const stuck = await open({}, () => {
+    throw new WordBombError("QUOTA_SPENT", "daily quota spent", 429, 3_600_000);
+  });
+  let aborts = 0;
+  stuck.game.abort = () => {
+    aborts++;
+    return new Promise(() => {});
+  };
+  stuck.start();
+  await stuck.settle();
+  stuck.advance(30_000);
+  await stuck.settle();
+  assert.equal(aborts, 1);
+  assert.equal(logged.mock.calls.filter((call) => String(call.arguments[0]).includes("calling the match off")).length, 1);
 });
