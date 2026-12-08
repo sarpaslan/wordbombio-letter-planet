@@ -37,6 +37,7 @@ Same as `npm start`, but it uploads `client/` again every time you save a file i
 - Every tile remembers the length of the word that last claimed it, and your word only takes it if it's longer. Taller tiles were claimed by longer words, so you can see at a glance what's worth going after.
 - Each word works once per game, for anyone.
 - Stuck for 20 seconds? A tile starts to blink: a hidden word starts there. The host can turn hints off.
+- Leave or start spectating and your tiles go blank. When nobody is left playing, the match is called off with no results.
 - When time runs out, players are ranked by tiles owned, and the longest word breaks ties. Word Bomb's results screen shows the tiles each player painted as their score.
 
 Before the host starts, you can type to warm up: paths light up but nothing gets claimed.

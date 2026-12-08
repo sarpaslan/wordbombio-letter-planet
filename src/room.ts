@@ -69,6 +69,7 @@ export class PlanetRoom {
       this.state.len[tile] = 0;
     });
     this.recount();
+    if (!Object.keys(this.state.players).length) this.finish();
   }
 
   private freeSlot(): number {
