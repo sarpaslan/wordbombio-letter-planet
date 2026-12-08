@@ -112,6 +112,16 @@ test("the match is called off when the last player leaves", async () => {
   assert.equal(t.game.started, false);
 });
 
+test("a word the dictionary refuses paints nothing", async () => {
+  const t = await open();
+  t.start();
+  const word = wordOnFreeTiles(t, 4);
+  t.submit("s1", word, { valid: false });
+  assert.deepEqual(nopes(t), [{ name: "nope", data: { w: word, r: "word" }, to: ["s1"] }]);
+  assert.equal(t.game.state.players.s1.n, 0);
+  assert.ok(t.game.state.own.every((owner) => owner === -1));
+});
+
 test("a match is called off at once when the pick quota is spent before a planet is built", async (ctx) => {
   const logged = ctx.mock.method(console, "error", () => {});
   const spent: Pick = () => {
