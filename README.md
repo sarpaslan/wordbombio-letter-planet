@@ -51,7 +51,7 @@ The server owns the whole game. The client draws it and sends what players type.
 | `src/room.ts` | The match: seats, the clock, submits, live traces and the ranking |
 | `src/state.ts` | The state shape, and reading it back after a restart |
 | `src/seed.ts` | Lays real words along tile paths and fills the rest by letter frequency |
-| `src/pool.ts` | A shared pool of words per language from the Words API |
+| `src/pool.ts` | A shared bank of words per language from `bot.words.pick`, which paces and retries the picks itself |
 | `src/hints.ts` | Private hints for players who are stuck |
 | `src/random.ts` | Random helpers |
 | `src/client.d.ts` | Types for the two client modules the server imports |
@@ -106,3 +106,4 @@ Inputs: `trace { t }` while typing, and `wb.submit(word)`.
 - **The app shows as offline in the room.** The process isn't running or couldn't log in, so check the terminal. If it says `MODE_OFF`, turn on Game mode in the application's settings and leave the process running: it starts hosting on its own. `FORBIDDEN` means the game server refused it: Game mode is off, the application is deleted or banned, or its owner's account can't run applications.
 - **Key errors.** `INVALID` means `WORDBOMB_KEY` is missing or doesn't look like a key, and `AUTH_FAILED` means the key is wrong or was reset. Copy it again from https://wordbomb.io/bots into `.env` in this folder.
 - **Nothing happens when the game starts.** Make sure the room has App mode and your application picked, and that the terminal printed `hosting room ...`. The game starts once the first board is built from Words API picks, so if the planet says it's still building and the terminal keeps saying it's trying again, wait a minute and start again.
+- **`QUOTA_SPENT` in the terminal.** The application used today's 10,000 `pick` calls. Rooms keep building planets from the words already picked (up to 480 per language), and a language with too few of them waits for the quota to reset at 00:00 UTC.

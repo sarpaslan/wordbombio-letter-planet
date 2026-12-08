@@ -1,17 +1,15 @@
-import { setTimeout as delay } from "node:timers/promises";
-import type { Words } from "@wordbombio/sdk";
+import { WordBombError, type Words } from "@wordbombio/sdk";
 import { shuffle } from "./random.js";
 
 const FIRST = 36;
 const GROW = 16;
 const MAX = 480;
-const FAILS = 3;
-const FAIL_MS = 1500;
 
 type Bank = { words: Set<string>; growing: Promise<void> | null; dry: boolean };
 
 export class WordPool {
   private readonly banks = new Map<string, Bank>();
+  private spentUntil = 0;
 
   constructor(private readonly words: Words) {}
 
@@ -34,7 +32,7 @@ export class WordPool {
 
   private grow(language: string, bank: Bank, count: number): Promise<void> {
     if (bank.growing) return bank.growing;
-    if (bank.dry || bank.words.size >= MAX) return Promise.resolve();
+    if (bank.dry || bank.words.size >= MAX || Date.now() < this.spentUntil) return Promise.resolve();
     const growing = this.fetch(language, bank, count).finally(() => {
       bank.growing = null;
     });
@@ -43,22 +41,18 @@ export class WordPool {
   }
 
   private async fetch(language: string, bank: Bank, count: number): Promise<void> {
-    let fails = 0;
-    for (let got = 0; got < count && fails < FAILS; ) {
-      try {
+    try {
+      for (let got = 0; got < count; got++) {
         const word = await this.words.pick({ language, length: [4, 8], common: true, plain: true, exclude: bank.words });
         if (!word) {
           bank.dry = true;
           return;
         }
         bank.words.add(word);
-        got++;
-        fails = 0;
-      } catch (e) {
-        fails++;
-        console.error(`[planet] could not pick a ${language} word`, e);
-        await delay(FAIL_MS * fails);
       }
+    } catch (e) {
+      console.error(`[planet] could not pick a ${language} word:`, e instanceof Error ? e.message : e);
+      if (e instanceof WordBombError && e.code === "QUOTA_SPENT") this.spentUntil = Date.now() + (e.retryAfterMs ?? 0);
     }
   }
 }
