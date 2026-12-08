@@ -32,7 +32,6 @@ export function readState(raw) {
     own: perTile(s.own, -1),
     len: perTile(s.len, 0),
     ends: typeof s.ends === "number" && Number.isFinite(s.ends) ? s.ends : 0,
-    total: whole(s.total, 0),
     players,
   };
 }

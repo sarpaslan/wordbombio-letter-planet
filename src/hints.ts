@@ -1,8 +1,7 @@
-import type { HostedGame } from "@wordbombio/sdk";
 import { flips, type Board } from "../client/rules.js";
 import { randomInt } from "./random.js";
 import type { Seed } from "./seed.js";
-import type { PlanetState } from "./state.js";
+import type { PlanetGame, PlanetState } from "./state.js";
 
 const STUCK_MS = 20000;
 
@@ -11,7 +10,7 @@ export class Hints {
   private readonly given = new Map<string, Seed>();
   private since: number;
 
-  constructor(private readonly game: HostedGame) {
+  constructor(private readonly game: PlanetGame) {
     this.since = game.now();
   }
 

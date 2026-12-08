@@ -1,11 +1,10 @@
-import { WordBombError, type HostedGame, type HostedPlayer, type HostedSubmit } from "@wordbombio/sdk";
+import { WordBombError, type HostedPlayer, type HostedSubmit } from "@wordbombio/sdk";
 import { claim, isPath, MIN_TILES, trace, type Board } from "../client/rules.js";
 import { Hints } from "./hints.js";
 import type { WordPool } from "./pool.js";
 import { layout, type Seed } from "./seed.js";
-import { blank, restore, TILES, type PlanetState } from "./state.js";
+import { blank, restore, TILES, type PlanetGame, type PlanetState } from "./state.js";
 
-const MATCH_SECONDS = 150;
 const BOARD_WORDS = 36;
 const MIN_WORDS = 12;
 const RETRY_MS = 3000;
@@ -29,11 +28,11 @@ export class PlanetRoom {
   private ready = false;
 
   constructor(
-    private readonly game: HostedGame,
+    private readonly game: PlanetGame,
     private readonly pool: WordPool,
   ) {
     const restored = game.resumed && game.started ? restore(game.state) : null;
-    this.state = restored && restored.phase !== "wait" ? restored : blank(MATCH_SECONDS);
+    this.state = restored && restored.phase !== "wait" ? restored : blank();
     this.hints = new Hints(game);
     game.state = this.state;
     if (this.state.phase === "wait") this.reset();
@@ -118,8 +117,7 @@ export class PlanetRoom {
     this.best.clear();
     this.hints.reset();
     this.clearTraces();
-    this.state.total = MATCH_SECONDS;
-    this.state.ends = Math.round(this.game.now() + MATCH_SECONDS * 1000);
+    this.state.ends = Math.round(this.game.now() + this.game.options.seconds * 1000);
     this.state.phase = "play";
     this.run();
   }
@@ -136,9 +134,11 @@ export class PlanetRoom {
   }
 
   private run(): void {
-    this.game.every(HINT_MS, () => {
-      if (this.state.phase === "play") this.hints.tick(this.state, this.board(), this.seeds, this.game.used);
-    });
+    if (this.game.options.hints) {
+      this.game.every(HINT_MS, () => {
+        if (this.state.phase === "play") this.hints.tick(this.state, this.board(), this.seeds, this.game.used);
+      });
+    }
     this.game.after(Math.max(0, this.state.ends - this.game.now()), () => this.finish());
   }
 

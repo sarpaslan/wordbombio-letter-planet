@@ -1,11 +1,13 @@
 import { WordBomb } from "@wordbombio/sdk";
+import { options } from "./src/options.js";
 import { WordPool } from "./src/pool.js";
 import { PlanetRoom } from "./src/room.js";
+import type { PlanetGame } from "./src/state.js";
 
 const bot = await WordBomb.connect();
 const pool = new WordPool(bot.words);
 
-bot.mode({ client: new URL("./client", import.meta.url), watch: process.argv.includes("--watch") }, (game) => {
+bot.mode({ client: new URL("./client", import.meta.url), watch: process.argv.includes("--watch"), options }, (game: PlanetGame) => {
   console.log(`[planet] hosting room ${game.key}`);
   new PlanetRoom(game, pool);
 });

@@ -1,4 +1,6 @@
+import type { HostedGame } from "@wordbombio/sdk";
 import { planet } from "../client/planet.js";
+import type { options } from "./options.js";
 
 export const TILES = planet();
 
@@ -13,9 +15,12 @@ export type PlanetState = {
   own: number[];
   len: number[];
   ends: number;
-  total: number;
   players: Record<string, Seat>;
 };
+
+export type Hint = { h?: number; n?: number };
+
+export type PlanetGame = HostedGame<PlanetState, Hint, typeof options>;
 
 const PHASES: readonly unknown[] = ["wait", "play", "done"];
 
@@ -34,7 +39,7 @@ function seatOf(value: unknown): Seat | null {
   return isWhole(c) && isWhole(n) ? { c, n, tr: [] } : null;
 }
 
-export function blank(total: number): PlanetState {
+export function blank(): PlanetState {
   return {
     phase: "wait",
     planet: 0,
@@ -42,14 +47,13 @@ export function blank(total: number): PlanetState {
     own: new Array<number>(TILES.size).fill(-1),
     len: new Array<number>(TILES.size).fill(0),
     ends: 0,
-    total,
     players: {},
   };
 }
 
 export function restore(raw: Record<string, unknown>): PlanetState | null {
-  const { phase, planet: id, letters, own, len, ends, total, players } = raw;
-  if (!isPhase(phase) || !isWhole(id) || !isWhole(ends) || !isWhole(total)) return null;
+  const { phase, planet: id, letters, own, len, ends, players } = raw;
+  if (!isPhase(phase) || !isWhole(id) || !isWhole(ends)) return null;
   if (!isTiles(letters, isLetter) || !isTiles(own, isWhole) || !isTiles(len, isWhole)) return null;
   if (typeof players !== "object" || players === null) return null;
   const seats: Record<string, Seat> = {};
@@ -57,5 +61,5 @@ export function restore(raw: Record<string, unknown>): PlanetState | null {
     const seat = seatOf(value);
     if (seat) seats[sid] = seat;
   }
-  return { phase, planet: id, letters, own, len, ends, total, players: seats };
+  return { phase, planet: id, letters, own, len, ends, players: seats };
 }

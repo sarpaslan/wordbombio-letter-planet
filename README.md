@@ -32,14 +32,25 @@ Same as `npm start`, but it uploads `client/` again every time you save a file i
 
 ## How it plays
 
-- A game lasts 2:30. Everyone plays at once, no turns.
+- A game lasts 2:30 unless the host picks another length. Everyone plays at once, no turns.
 - A word has to trace through touching tiles without using a tile twice, and be at least 3 tiles long.
 - Every tile remembers the length of the word that last claimed it, and your word only takes it if it's longer. Taller tiles were claimed by longer words, so you can see at a glance what's worth going after.
 - Each word works once per game, for anyone.
-- Stuck for 20 seconds? A tile starts to blink: a hidden word starts there.
+- Stuck for 20 seconds? A tile starts to blink: a hidden word starts there. The host can turn hints off.
 - When time runs out, players are ranked by tiles owned, and the longest word breaks ties. Word Bomb's results screen shows the tiles each player painted as their score.
 
 Before the host starts, you can type to warm up: paths light up but nothing gets claimed.
+
+## Options
+
+Hosts pick these in the room settings before a match:
+
+| Option | |
+|---|---|
+| Match length (seconds) | 60 to 300 in steps of 30, 150 by default |
+| Hints for stuck players | On by default |
+
+`src/options.ts` declares them and `server.ts` passes them to `bot.mode`. The server reads `game.options` when a match starts, and the client shows the coming match's length from `wb.options.seconds` while the room waits, so it changes the moment the host picks another one.
 
 ## How the code is laid out
 
@@ -49,7 +60,8 @@ The server owns the whole game. The client draws it and sends what players type.
 |---|---|
 | `server.ts` | Connects with the key from `.env` and runs a `PlanetRoom` for every room that picks the app |
 | `src/room.ts` | The match: seats, the clock, submits, live traces and the ranking |
-| `src/state.ts` | The state shape, and reading it back after a restart |
+| `src/options.ts` | The options hosts pick |
+| `src/state.ts` | The state shape, the game's type, and reading the state back after a restart |
 | `src/seed.ts` | Lays real words along tile paths and fills the rest by letter frequency |
 | `src/pool.ts` | A shared bank of words per language from `bot.words.pick`, which paces and retries the picks itself |
 | `src/hints.ts` | Private hints for players who are stuck |
@@ -92,7 +104,6 @@ State, seen by everyone:
 | `own` | The seat slot that owns each tile, -1 for nobody |
 | `len` | The length of the word that last claimed each tile |
 | `ends` | When the game ends, on the shared clock, 0 while waiting |
-| `total` | The game length in seconds |
 | `players` | By session id: `{ c, n, tr }`, the seat slot, tiles owned and live trace |
 
 Each player's view: `{ h, n }` (the hint tile and the hidden word's length) or `{}`.
