@@ -110,7 +110,7 @@ export class PlanetRoom {
     this.state.own.fill(-1);
     this.state.len.fill(0);
     this.recount();
-    this.state.planet++;
+    this.state.planet = Math.max(this.state.planet + 1, Math.round(this.game.now()));
     this.ready = true;
     if (this.game.started) this.begin();
   }

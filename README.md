@@ -109,7 +109,7 @@ State, seen by everyone:
 | Field | |
 |---|---|
 | `phase` | `wait`, `play` or `done` |
-| `planet` | Goes up every time a new board is laid |
+| `planet` | Goes up every time a new board is laid. It's taken from the shared clock, so a restarted process never reuses one an open client already drew |
 | `letters` | The 252 tiles, empty until the first board is ready |
 | `own` | The seat slot that owns each tile, -1 for nobody |
 | `len` | The length of the word that last claimed each tile |
