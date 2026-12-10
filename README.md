@@ -125,7 +125,7 @@ Inputs: `trace { t }` while typing, and `wb.submit(word)`.
 
 ## Troubleshooting
 
-- **The app shows as offline in the room.** The process isn't running or couldn't log in, so check the terminal. If it says `MODE_OFF`, turn on Game mode in the application's settings and leave the process running: it starts hosting on its own. `FORBIDDEN` means the game server refused it: Game mode is off, the application is deleted or banned, or its owner's account can't run applications.
+- **The app shows as offline in the room.** The process isn't running or couldn't log in, so check the terminal. If it says `MODE_OFF`, turn on Game mode in the application's settings and leave the process running: it starts hosting on its own. `FORBIDDEN` means the game server refused it: Game mode is off, the application is deleted or banned, or its owner's account can't run applications. It tries again every 5 minutes, and at once when the application's settings change.
 - **Key errors.** `INVALID` means `WORDBOMB_KEY` is missing or doesn't look like a key, and `AUTH_FAILED` means the key is wrong or was reset. Copy it again from https://wordbomb.io/bots into `.env` in this folder.
 - **Nothing happens when the game starts.** Make sure the room has App mode and your application picked, and that the terminal printed `hosting room ...`.
 - **The match is called off right after it starts.** The room had no planet yet, and the terminal says `calling the match off`. A planet needs at least 12 words from Words API picks. When picks keep failing, the match waits for them about 10 seconds before it's called off, and when the language has no more words to pick or the quota is spent, it's called off at once. Start again once the terminal stops saying it's trying again.
