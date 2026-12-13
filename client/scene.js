@@ -11,6 +11,7 @@ const FOV = 24;
 const HALF = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 const SHORT_SIDE = 180;
 const SMALL_SIDE = 125;
+const CLOSE_UP = 1.5;
 const FINALE_TILES = 90;
 const FINALE_STEP_MS = 22;
 
@@ -93,7 +94,13 @@ export class PlanetScene {
     this.resize(null);
   }
 
+  closeUp(on) {
+    this.orbit.zoom = on ? CLOSE_UP : 1;
+    this.resize(this.box);
+  }
+
   resize(entry) {
+    this.box = entry;
     const ratio = window.devicePixelRatio || 1;
     const box = entry?.devicePixelContentBoxSize?.[0];
     const wide = Math.max(1, box ? box.inlineSize : Math.round(this.canvas.clientWidth * ratio));

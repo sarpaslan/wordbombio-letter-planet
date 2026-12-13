@@ -84,6 +84,7 @@ The server owns the whole game. The client draws it and sends what players type.
 | `client/links.js`, `fx.js`, `sky.js`, `orbit.js`, `scene.js` | Path stitches, particles, stars and moon, the camera, and the low-res scene and its upscale |
 | `client/hud.js`, `typing.js`, `relay.js`, `sound.js` | Clock, scores and feed, keyboard input, the throttled trace sender, and synthesized sound |
 | `client/model.js` | Checks the state before anything draws it |
+| `client/icons/` | The icon of its View button |
 | `client/palette.js`, `font.js`, `sprites.js` | The 14 colors, two bitmap fonts and the sprite art, all kept as data |
 | `client/pixels.js`, `glyphs.js`, `shade.js`, `space.js` | The pixel layer the HUD and sky draw into, the letter atlas, shared shader code, and tile positions on the sphere |
 | `client/vendor/` | three.js r185, MIT, see `LICENSE.txt` |
@@ -96,6 +97,7 @@ A few things worth knowing:
 - As you type, your path goes out as a `trace` input at most every 110 ms, and the server puts it on your seat so everyone else sees it in your color.
 - The clock is a deadline on the shared clock: the state carries `ends` from `game.now()`, and the client counts down to it with `wb.now()`. Every wait in the room runs on the game's own timers and clock (`game.after`, `game.every`, `game.now()`): the end of the game, the hints, and the pause before a new planet, so none of them outlives the match or the room.
 - The match ends with `game.end({ ranking, scores })`, the scores being the tiles each player owns, or with `game.abort()` when nobody is left to rank or there aren't 12 words to build a planet from. When the game connection blips (`GAME_SERVER_DOWN`), the server is busy (`RATE_LIMITED`) or no answer comes within 8 seconds (`TIMEOUT`), it tries again a few seconds later; any other error would come back every time, so it doesn't. A retry after an end that did land gets `INVALID`, since no match is running, which ends the loop.
+- The View button sits in Word Bomb's own bar, under the game, and opens a menu. `client/main.js` adds both with one `wb.setButtons` call: the entries with `on` are toggles that flip by themselves and hand `onClick` the new value. They only change the player's own page, so the server never hears about them.
 - If the process restarts mid-game, the same board comes back from the last state and the clock keeps its deadline. If it restarts while a game is ending, it finishes ending that game. Hints from before the restart are cleared, since the hidden words lived in memory.
 
 ### The look

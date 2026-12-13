@@ -168,6 +168,19 @@ function onEnter() {
   traces.now([]);
 }
 
+wb.setButtons([
+  {
+    id: "view",
+    label: "View",
+    icon: "icons/view.svg",
+    menu: [
+      { id: "spin", label: "Spin by itself", on: true, onClick: (on) => (scene.orbit.spin = on) },
+      { id: "close-up", label: "Close up", on: false, onClick: (on) => scene.closeUp(on) },
+      { id: "turn", label: "Other side", onClick: () => scene.orbit.turn() },
+    ],
+  },
+]);
+
 wb.event("claim", (data) => {
   const d = data && typeof data === "object" ? data : {};
   const path = tilesOf(d.t);

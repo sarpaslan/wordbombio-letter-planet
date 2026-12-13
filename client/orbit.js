@@ -10,6 +10,7 @@ const DRAG = 0.0055;
 const FLING_MAX = 4;
 const FLING_WINDOW_MS = 80;
 const PITCH = 1.1;
+const TURN_RATE = 4;
 const TAP_PX = 6;
 const TAU = Math.PI * 2;
 
@@ -29,6 +30,8 @@ export class Orbit {
     this.rise = 0.12;
     this.kick = 0;
     this.idle = 0;
+    this.spin = true;
+    this.zoom = 1;
     surface.addEventListener("pointerdown", (e) => this.down(e));
     surface.addEventListener("pointermove", (e) => this.move(e));
     surface.addEventListener("pointerup", (e) => this.up(e, onTap));
@@ -75,13 +78,18 @@ export class Orbit {
     const half = THREE.MathUtils.degToRad(this.camera.fov / 2);
     const side = Math.atan(Math.tan(half) * aspect);
     const tall = aspect < TALL;
-    this.fitted = (RADIUS * (tall ? MARGIN_TALL : MARGIN)) / Math.sin(Math.min(half, side));
+    this.fitted = (RADIUS * (tall ? MARGIN_TALL : MARGIN)) / Math.sin(Math.min(half, side)) / this.zoom;
     this.rise = tall ? 0.22 : 0.12;
   }
 
   look(direction, rate) {
     const pitch = Math.atan2(direction.y, Math.hypot(direction.x, direction.z));
     this.aim = { yaw: -Math.atan2(direction.x, direction.z), pitch: clamp(pitch, PITCH), rate };
+    this.idle = 0;
+  }
+
+  turn() {
+    this.aim = { yaw: this.yaw + Math.PI, pitch: this.pitch, rate: TURN_RATE };
     this.idle = 0;
   }
 
@@ -100,7 +108,7 @@ export class Orbit {
       if (Math.abs(yaw) + Math.abs(pitch) < 0.003) this.aim = null;
     } else if (!this.drag) {
       const decay = Math.exp(-dt * 2.5);
-      this.yaw += this.fling.yaw * dt + SPIN * dt * Math.min(1, Math.max(0, (this.idle - SPIN_AFTER) / 2));
+      this.yaw += this.fling.yaw * dt + (this.spin ? SPIN : 0) * dt * Math.min(1, Math.max(0, (this.idle - SPIN_AFTER) / 2));
       this.pitch = clamp(this.pitch + this.fling.pitch * dt, PITCH);
       this.fling.yaw *= decay;
       this.fling.pitch *= decay;
