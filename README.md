@@ -2,6 +2,14 @@
 
 A word game on a slowly spinning pixel planet covered in 252 letter tiles. Type a word you can trace through touching tiles, hit Enter, and those tiles take your color. Whoever owns the most tiles when time runs out wins.
 
+<img src="docs/planet.webp" width="480" alt="Letter Planet mid-match">
+
+*Mid-match: tiles in each player's color, the last words played on the left and the scores on the right.*
+
+<img src="docs/phone.webp" width="240" alt="Letter Planet on a phone">
+
+*The same game on a phone.*
+
 ## Run it
 
 You need Node 22.12 or newer.
