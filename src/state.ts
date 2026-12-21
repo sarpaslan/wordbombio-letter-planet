@@ -16,6 +16,7 @@ export type PlanetState = {
   len: number[];
   ends: number;
   total: number;
+  counts: boolean;
   players: Record<string, Seat>;
 };
 
@@ -49,12 +50,13 @@ export function blank(): PlanetState {
     len: new Array<number>(TILES.size).fill(0),
     ends: 0,
     total: 0,
+    counts: false,
     players: {},
   };
 }
 
 export function restore(raw: Record<string, unknown>): PlanetState | null {
-  const { phase, planet: id, letters, own, len, ends, total, players } = raw;
+  const { phase, planet: id, letters, own, len, ends, total, counts, players } = raw;
   if (!isPhase(phase) || !isWhole(id) || !isWhole(ends) || !isWhole(total)) return null;
   if (!isTiles(letters, isLetter) || !isTiles(own, isWhole) || !isTiles(len, isWhole)) return null;
   if (typeof players !== "object" || players === null) return null;
@@ -63,5 +65,5 @@ export function restore(raw: Record<string, unknown>): PlanetState | null {
     const seat = seatOf(value);
     if (seat) seats[sid] = seat;
   }
-  return { phase, planet: id, letters, own, len, ends, total, players: seats };
+  return { phase, planet: id, letters, own, len, ends, total, counts: counts === true, players: seats };
 }

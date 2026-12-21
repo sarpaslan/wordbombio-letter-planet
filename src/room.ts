@@ -137,6 +137,7 @@ export class PlanetRoom {
     this.clearTraces();
     this.state.total = this.game.options.seconds;
     this.state.ends = Math.round(this.game.now() + this.state.total * 1000);
+    this.state.counts = false;
     this.state.phase = "play";
     this.run();
   }
@@ -175,14 +176,14 @@ export class PlanetRoom {
   }
 
   private end(): void {
-    const contested = this.contested();
+    const { counts } = this.state;
     let holdMs = FINALE_MS;
     this.close(async () => {
       const result = { ...this.result(), holdMs };
       holdMs = 0;
       if (!result.ranking.length) return this.game.abort();
       await this.game.end(result);
-      if (contested) this.reward(result);
+      if (counts) this.reward(result);
     });
   }
 
@@ -191,9 +192,9 @@ export class PlanetRoom {
     if (winner && !winner.guest) this.won(winner);
   }
 
-  private contested(): boolean {
-    const { ranking, scores } = this.result();
-    return ranking.filter((sid) => scores[sid] > 0 && this.game.players.get(sid)?.guest === false).length >= 2;
+  private hasRival(player: HostedPlayer): boolean {
+    if (player.guest) return false;
+    return Object.entries(this.state.players).some(([sid, seat]) => sid !== player.sid && seat.n > 0 && this.game.players.get(sid)?.guest === false);
   }
 
   private close(ending: () => Promise<void>): void {
@@ -243,6 +244,7 @@ export class PlanetRoom {
     if (!changed.length) return this.refuse(player.sid, word, "weak");
     this.game.used.add(word);
     this.best.set(player.sid, Math.max(this.best.get(player.sid) ?? 0, path.length));
+    if (this.hasRival(player)) this.state.counts = true;
     this.recount();
     this.hints.claimed(player.sid);
     this.game.emit("claim", { c: seat.c, w: word, t: path, n: changed.length });

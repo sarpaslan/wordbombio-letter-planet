@@ -44,7 +44,7 @@ Same as `npm start`, but it uploads `client/` again every time you save a file i
 npm test
 ```
 
-The tests run `PlanetRoom` on `createTestGame` from `@wordbombio/sdk/testing`, a real game with no network and a clock they move by hand, and its words come from `createTestWords`, so they need no key and connect to nothing. They play a match from start to end and check the scores, the host's match length and hints, words refused as not in the dictionary or already played, players leaving, who gets the win, ending tried again after a timeout but not after a refusal, and a match called off when no planet can be built.
+The tests run `PlanetRoom` on `createTestGame` from `@wordbombio/sdk/testing`, a real game with no network and a clock they move by hand, and its words come from `createTestWords`, so they need no key and connect to nothing. They play a match from start to end and check the scores, the host's match length and hints, words refused as not in the dictionary or already played, players leaving, who gets the win, also after a restart, ending tried again after a timeout but not after a refusal, and a match called off when no planet can be built.
 
 ## How it plays
 
@@ -55,7 +55,7 @@ The tests run `PlanetRoom` on `createTestGame` from `@wordbombio/sdk/testing`, a
 - Stuck for 20 seconds? A tile starts to blink: a hidden word starts there. The host can turn hints off.
 - Leave or start spectating and your tiles go blank. When nobody is left playing, the match is called off with no results.
 - When time runs out, players are ranked by tiles owned, and the longest word breaks ties. The board stays up for 2.5 seconds while the winner's tiles burst, then Word Bomb's results screen shows the tiles each player painted as their score.
-- The application's profile has a leaderboard of matches won. A win counts when the match runs to its end and at least two signed-in players own tiles. When a guest wins, nobody gets the win.
+- The application's profile has a leaderboard of matches won. A win counts when the match runs to its end and two signed-in players owned tiles at some point in it, so a rival who leaves early doesn't take it away. When a guest wins, nobody gets the win.
 - While you're waiting, watching or done playing, click or tap a player in the scores to open their Word Bomb profile.
 
 Before the host starts, you can type to warm up: paths light up but nothing gets claimed.
@@ -108,7 +108,7 @@ A few things worth knowing:
 - As you type, your path goes out as a `trace` input at most every 110 ms, and the server puts it on your seat so everyone else sees it in your color.
 - The clock is a deadline on the shared clock: the state carries `ends` from `game.now()`, and the client counts down to it with `wb.now()`. Every wait in the room runs on the game's own timers and clock (`game.after`, `game.every`, `game.now()`): the end of the game, the hints, and the pause before a new planet, so none of them outlives the match or the room.
 - The match ends with `game.end({ ranking, scores, holdMs })`, the scores being the tiles each player owns and `holdMs` the time the winner's finale gets before the results cover it, or with `game.abort()` when nobody is left to rank or there aren't 12 words to build a planet from. When the game connection blips (`GAME_SERVER_DOWN`), the server is busy (`RATE_LIMITED`) or no answer comes within 8 seconds (`TIMEOUT`), it tries again a few seconds later; any other error would come back every time, so it doesn't. A retry after an end that did land gets `INVALID`, since no match is running, which ends the loop.
-- The winner's win goes to the leaderboard once `game.end` has resolved, so a match that is called off, or stopped while the finale plays, saves nothing. Whether two signed-in players own tiles is read when time runs out, so a rival who leaves during the finale still counts. `bot.boards.submit` batches and retries by itself and never rejects, and a leaderboard that can't be set up doesn't keep rooms from being hosted.
+- The winner's win goes to the leaderboard once `game.end` has resolved, so a match that is called off, or stopped while the finale plays, saves nothing. The state's `counts` turns true when a signed-in player claims tiles while another signed-in player owns some, and stays true until the next match starts, so it outlasts a rival who leaves and a restart. `bot.boards.submit` batches and retries by itself and never rejects, and a leaderboard that can't be set up doesn't keep rooms from being hosted.
 - `client/hud.js` remembers where it drew each score, and a tap there that isn't a drag calls `wb.profile`. During a match you're playing in, or with letters typed, a tap goes back to typing instead, and on a Word Bomb page without `wb.profile` the scores are only scores.
 - The View button sits in Word Bomb's own bar, under the game, and opens a menu. `client/main.js` adds both with one `wb.setButtons` call: the entries with `on` are toggles that flip by themselves and hand `onClick` the new value. They only change the player's own page, so the server never hears about them.
 - If the process restarts mid-game, the same board comes back from the last state and the clock keeps its deadline. If it restarts while a game is ending, it finishes ending that game. Hints from before the restart are cleared, since the hidden words lived in memory.
@@ -130,6 +130,7 @@ State, seen by everyone:
 | `len` | The length of the word that last claimed each tile |
 | `ends` | When the game ends, on the shared clock, 0 while waiting |
 | `total` | The running game's length in seconds |
+| `counts` | Whether this match's win goes to the leaderboard |
 | `players` | By session id: `{ c, n, tr }`, the seat slot, tiles owned and live trace |
 
 Each player's view: `{ h, n }` (the hint tile and the hidden word's length) or `{}`.

@@ -5,24 +5,30 @@ import { createTestGame, createTestWords } from "@wordbombio/sdk/testing";
 import { options } from "../src/options.js";
 import { WordPool } from "../src/pool.js";
 import { PlanetRoom } from "../src/room.js";
-import { TILES, type PlanetGame } from "../src/state.js";
+import { TILES, type PlanetGame, type PlanetState } from "../src/state.js";
 
 const WORDS = ["PLANET", "ORBIT", "COMET", "METEOR", "GALAXY", "NEBULA", "ROCKET", "SATURN", "CRATER", "LUNAR", "SOLAR", "COSMOS", "ASTRAL", "ECLIPSE", "ZENITH", "QUASAR"];
 
 const FINALE = 2_500;
 
+type Seats = NonNullable<NonNullable<Parameters<typeof createTestGame>[1]>["players"]>;
+
 type Pick = NonNullable<NonNullable<Parameters<typeof createTestWords>[0]>["pick"]>;
 
 const listed: Pick = ({ exclude }) => WORDS.find((word) => !exclude.includes(word)) ?? null;
 
-async function open(values: { seconds?: number; hints?: boolean } = {}, pick: Pick = listed, started = false) {
+async function open(values: { seconds?: number; hints?: boolean } = {}, pick: Pick = listed, started = false, saved?: PlanetState, players: Seats = [{ name: "Ann" }, { name: "Bob" }]) {
   const pool = new WordPool(createTestWords({ pick }));
   const wins: string[] = [];
   const t = createTestGame(
     (game: PlanetGame) => {
+      if (saved) {
+        Object.defineProperty(game, "resumed", { value: true });
+        game.state = saved;
+      }
       new PlanetRoom(game, pool, (player) => wins.push(player.sid));
     },
-    { options: { defs: options, values }, players: [{ name: "Ann" }, { name: "Bob" }], started },
+    { options: { defs: options, values }, players, started },
   );
   await t.settle();
   return Object.assign(t, { wins });
@@ -192,6 +198,47 @@ test("a win needs a signed-in rival with tiles, even one who leaves during the f
   assert.deepEqual(await play(["Gus"], [4, 3, 5]), []);
   assert.deepEqual(await play(["Gus"], [5, 3, 4]), ["s1"]);
   assert.deepEqual(await play([], [4, 3], "s2"), ["s1"]);
+});
+
+test("a rival who leaves early doesn't take the win away, and the next match starts without them", async () => {
+  const t = await open();
+  t.start();
+  t.submit("s2", wordOnFreeTiles(t, 3));
+  assert.equal(t.game.state.counts, false);
+  t.submit("s1", wordOnFreeTiles(t, 4));
+  assert.equal(t.game.state.counts, true);
+  t.advance(145_000);
+  t.leave("s2");
+  t.advance(5_000 + FINALE);
+  await t.settle();
+  assert.deepEqual(t.result, { ranking: ["s1"], scores: { s1: 4 } });
+  assert.deepEqual(t.wins, ["s1"]);
+  t.advance(10_000);
+  await t.settle();
+  t.start();
+  assert.equal(t.game.state.counts, false);
+  t.submit("s1", wordOnFreeTiles(t, 4));
+  t.advance(150_000 + FINALE);
+  await t.settle();
+  assert.deepEqual(t.wins, ["s1"]);
+});
+
+test("a win still counts after the rival leaves and the process restarts, during the match or its finale", async () => {
+  for (const played of [100_000, 150_000]) {
+    const before = await open();
+    before.start();
+    before.submit("s2", wordOnFreeTiles(before, 3));
+    before.submit("s1", wordOnFreeTiles(before, 4));
+    before.leave("s2");
+    before.advance(played);
+    const after = await open({}, listed, true, structuredClone(before.game.state), [{ name: "Ann" }]);
+    assert.equal(after.game.state.counts, true);
+    after.advance(150_000 + FINALE);
+    await after.settle();
+    assert.deepEqual(after.result, { ranking: ["s1"], scores: { s1: 4 } });
+    assert.deepEqual(after.wins, ["s1"]);
+    assert.deepEqual(after.errors, []);
+  }
 });
 
 test("a word the dictionary refuses paints nothing", async () => {
