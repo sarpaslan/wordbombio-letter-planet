@@ -9,6 +9,8 @@ import { TILES, type PlanetGame } from "../src/state.js";
 
 const WORDS = ["PLANET", "ORBIT", "COMET", "METEOR", "GALAXY", "NEBULA", "ROCKET", "SATURN", "CRATER", "LUNAR", "SOLAR", "COSMOS", "ASTRAL", "ECLIPSE", "ZENITH", "QUASAR"];
 
+const FINALE = 2_500;
+
 type Pick = NonNullable<NonNullable<Parameters<typeof createTestWords>[0]>["pick"]>;
 
 const listed: Pick = ({ exclude }) => WORDS.find((word) => !exclude.includes(word)) ?? null;
@@ -57,6 +59,10 @@ test("a match plays from start to end and scores the tiles each player painted",
   assert.equal(t.result, null);
   t.advance(1_000);
   await t.settle();
+  assert.equal(t.game.state.phase, "done");
+  assert.equal(t.result, null);
+  t.advance(FINALE);
+  await t.settle();
   assert.deepEqual(t.result, { ranking: ["s1", "s2"], scores: { s1: 4, s2: 3 } });
   assert.equal(t.game.state.phase, "wait");
   assert.deepEqual(t.errors, []);
@@ -67,7 +73,7 @@ test("the match lasts as long as the host picked", async () => {
   t.setOptions({ seconds: 60 });
   t.start();
   assert.equal(t.game.state.ends, t.now() + 60_000);
-  t.advance(60_000);
+  t.advance(60_000 + FINALE);
   await t.settle();
   assert.deepEqual(t.result, { ranking: ["s1", "s2"], scores: { s1: 0, s2: 0 } });
 });
@@ -101,7 +107,7 @@ test("a player who leaves loses their tiles and their place in the results", asy
   t.leave("s1");
   assert.equal(t.game.state.players.s1, undefined);
   assert.equal(t.game.state.own.filter((owner) => owner !== -1).length, 3);
-  t.advance(150_000);
+  t.advance(150_000 + FINALE);
   await t.settle();
   assert.deepEqual(t.result, { ranking: ["s2"], scores: { s2: 3 } });
 });
@@ -132,15 +138,15 @@ test("ending the match is tried again after a timeout, but not after a refusal",
   ctx.mock.method(console, "error", () => {});
   const slow = await open();
   const end = slow.game.end.bind(slow.game);
-  let tries = 0;
-  slow.game.end = (result) => (++tries === 1 ? Promise.reject(new WordBombError("TIMEOUT", "no answer")) : end(result));
+  const holds: unknown[] = [];
+  slow.game.end = (result) => (holds.push(result.holdMs) === 1 ? Promise.reject(new WordBombError("TIMEOUT", "no answer")) : end(result));
   slow.start();
   slow.advance(150_000);
   await slow.settle();
   assert.equal(slow.result, null);
   slow.advance(3_000);
   await slow.settle();
-  assert.equal(tries, 2);
+  assert.deepEqual(holds, [FINALE, 0]);
   assert.deepEqual(slow.result, { ranking: ["s1", "s2"], scores: { s1: 0, s2: 0 } });
   const refused = await open();
   let refusals = 0;

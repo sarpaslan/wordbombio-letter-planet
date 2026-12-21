@@ -9,6 +9,7 @@ const BOARD_WORDS = 36;
 const MIN_WORDS = 12;
 const RETRY_MS = 3000;
 const HOLD_MS = 6000;
+const FINALE_MS = 2500;
 const HINT_MS = 1000;
 const END_RETRY_MS = 3000;
 const START_TRIES = 4;
@@ -171,8 +172,10 @@ export class PlanetRoom {
   }
 
   private end(): void {
-    this.close(() => {
-      const result = this.result();
+    let holdMs = FINALE_MS;
+    this.close(async () => {
+      const result = { ...this.result(), holdMs };
+      holdMs = 0;
       return result.ranking.length ? this.game.end(result) : this.game.abort();
     });
   }
@@ -180,8 +183,9 @@ export class PlanetRoom {
   private close(ending: () => Promise<void>): void {
     const signal = this.game.signal;
     ending().catch((e: unknown) => {
+      if (signal.aborted) return;
       console.error(`[planet] ${this.game.key}: could not end the match:`, e instanceof Error ? e.message : e);
-      if (!signal.aborted && e instanceof WordBombError && PASSING.has(e.code)) this.game.after(END_RETRY_MS, () => this.close(ending));
+      if (e instanceof WordBombError && PASSING.has(e.code)) this.game.after(END_RETRY_MS, () => this.close(ending));
     });
   }
 
