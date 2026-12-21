@@ -16,6 +16,8 @@ const START_TRIES = 4;
 
 type Refusal = "short" | "word" | "used" | "path" | "weak";
 
+type Result = { ranking: string[]; scores: Record<string, number> };
+
 function field(data: unknown, key: string): unknown {
   return typeof data === "object" && data !== null ? Reflect.get(data, key) : undefined;
 }
@@ -34,6 +36,7 @@ export class PlanetRoom {
   constructor(
     private readonly game: PlanetGame,
     private readonly pool: WordPool,
+    private readonly won: (player: HostedPlayer) => void,
   ) {
     const restored = game.resumed && game.started ? restore(game.state) : null;
     this.state = restored && restored.phase !== "wait" ? restored : blank();
@@ -176,8 +179,17 @@ export class PlanetRoom {
     this.close(async () => {
       const result = { ...this.result(), holdMs };
       holdMs = 0;
-      return result.ranking.length ? this.game.end(result) : this.game.abort();
+      if (!result.ranking.length) return this.game.abort();
+      await this.game.end(result);
+      this.reward(result);
     });
+  }
+
+  private reward({ ranking, scores }: Result): void {
+    const painted = ranking.filter((sid) => scores[sid] > 0);
+    if (painted.length < 2) return;
+    const winner = this.game.players.get(painted.find((sid) => this.state.players[sid]) ?? "");
+    if (winner) this.won(winner);
   }
 
   private close(ending: () => Promise<void>): void {
@@ -189,7 +201,7 @@ export class PlanetRoom {
     });
   }
 
-  private result(): { ranking: string[]; scores: Record<string, number> } {
+  private result(): Result {
     const seats = Object.entries(this.state.players)
       .filter(([sid]) => this.game.players.has(sid))
       .sort(([a, x], [b, y]) => y.n - x.n || (this.best.get(b) ?? 0) - (this.best.get(a) ?? 0) || x.c - y.c);

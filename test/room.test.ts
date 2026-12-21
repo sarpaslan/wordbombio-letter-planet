@@ -17,14 +17,15 @@ const listed: Pick = ({ exclude }) => WORDS.find((word) => !exclude.includes(wor
 
 async function open(values: { seconds?: number; hints?: boolean } = {}, pick: Pick = listed, started = false) {
   const pool = new WordPool(createTestWords({ pick }));
+  const wins: string[] = [];
   const t = createTestGame(
     (game: PlanetGame) => {
-      new PlanetRoom(game, pool);
+      new PlanetRoom(game, pool, (player) => wins.push(player.sid));
     },
     { options: { defs: options, values }, players: [{ name: "Ann" }, { name: "Bob" }], started },
   );
   await t.settle();
-  return t;
+  return Object.assign(t, { wins });
 }
 
 type Game = Awaited<ReturnType<typeof open>>;
@@ -122,6 +123,57 @@ test("the match is called off when the last player leaves", async () => {
   await t.settle();
   assert.equal(t.result, "aborted");
   assert.equal(t.game.started, false);
+});
+
+test("the winner gets one win when the match has ended, and only if someone else painted tiles too", async () => {
+  const t = await open();
+  t.start();
+  t.submit("s1", wordOnFreeTiles(t, 3));
+  t.submit("s2", wordOnFreeTiles(t, 4));
+  t.advance(150_000 + FINALE - 1);
+  await t.settle();
+  assert.deepEqual(t.wins, []);
+  t.advance(1);
+  await t.settle();
+  assert.deepEqual(t.wins, ["s2"]);
+  t.advance(10_000);
+  await t.settle();
+  t.start();
+  t.submit("s1", wordOnFreeTiles(t, 3));
+  t.advance(150_000 + FINALE);
+  await t.settle();
+  assert.deepEqual(t.result, { ranking: ["s1", "s2"], scores: { s1: 3, s2: 0 } });
+  assert.deepEqual(t.wins, ["s2"]);
+});
+
+test("a match stopped before its results counts as nobody's win", async () => {
+  const t = await open();
+  for (const played of [149_000, 150_000 + FINALE - 1]) {
+    t.start();
+    t.submit("s1", wordOnFreeTiles(t, 3));
+    t.submit("s2", wordOnFreeTiles(t, 4));
+    t.advance(played);
+    t.stop();
+    await t.settle();
+    t.advance(10_000);
+    await t.settle();
+  }
+  assert.equal(t.result, null);
+  assert.deepEqual(t.wins, []);
+});
+
+test("a winner who leaves during the finale hands the win to the next player", async () => {
+  const t = await open();
+  t.join({ name: "Cid" });
+  t.start();
+  t.submit("s1", wordOnFreeTiles(t, 5));
+  t.submit("s2", wordOnFreeTiles(t, 4));
+  t.submit("s3", wordOnFreeTiles(t, 3));
+  t.advance(150_000);
+  t.leave("s1");
+  t.advance(FINALE);
+  await t.settle();
+  assert.deepEqual(t.wins, ["s2"]);
 });
 
 test("a word the dictionary refuses paints nothing", async () => {

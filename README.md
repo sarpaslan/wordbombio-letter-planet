@@ -44,7 +44,7 @@ Same as `npm start`, but it uploads `client/` again every time you save a file i
 npm test
 ```
 
-The tests run `PlanetRoom` on `createTestGame` from `@wordbombio/sdk/testing`, a real game with no network and a clock they move by hand, and its words come from `createTestWords`, so they need no key and connect to nothing. They play a match from start to end and check the scores, the host's match length and hints, words refused as not in the dictionary or already played, players leaving, ending tried again after a timeout but not after a refusal, and a match called off when no planet can be built.
+The tests run `PlanetRoom` on `createTestGame` from `@wordbombio/sdk/testing`, a real game with no network and a clock they move by hand, and its words come from `createTestWords`, so they need no key and connect to nothing. They play a match from start to end and check the scores, the host's match length and hints, words refused as not in the dictionary or already played, players leaving, who gets the win, ending tried again after a timeout but not after a refusal, and a match called off when no planet can be built.
 
 ## How it plays
 
@@ -55,6 +55,8 @@ The tests run `PlanetRoom` on `createTestGame` from `@wordbombio/sdk/testing`, a
 - Stuck for 20 seconds? A tile starts to blink: a hidden word starts there. The host can turn hints off.
 - Leave or start spectating and your tiles go blank. When nobody is left playing, the match is called off with no results.
 - When time runs out, players are ranked by tiles owned, and the longest word breaks ties. The board stays up for 2.5 seconds while the winner's tiles burst, then Word Bomb's results screen shows the tiles each player painted as their score.
+
+- The application's profile has a leaderboard of matches won. A win counts when the match runs to its end and at least two players own tiles, and guests aren't on it.
 
 Before the host starts, you can type to warm up: paths light up but nothing gets claimed.
 
@@ -78,6 +80,7 @@ The server owns the whole game. The client draws it and sends what players type.
 | `server.ts` | Connects with the key from `.env` and runs a `PlanetRoom` for every room that picks the app |
 | `src/room.ts` | The match: seats, the clock, submits, live traces and the ranking |
 | `src/options.ts` | The options hosts pick |
+| `src/boards.ts` | The leaderboard on the application's profile |
 | `src/state.ts` | The state shape, the game's type, and reading the state back after a restart |
 | `src/seed.ts` | Lays real words along tile paths and fills the rest by letter frequency |
 | `src/pool.ts` | A shared bank of words per language from `bot.words.pick`, which paces and retries the picks itself |
@@ -105,6 +108,7 @@ A few things worth knowing:
 - As you type, your path goes out as a `trace` input at most every 110 ms, and the server puts it on your seat so everyone else sees it in your color.
 - The clock is a deadline on the shared clock: the state carries `ends` from `game.now()`, and the client counts down to it with `wb.now()`. Every wait in the room runs on the game's own timers and clock (`game.after`, `game.every`, `game.now()`): the end of the game, the hints, and the pause before a new planet, so none of them outlives the match or the room.
 - The match ends with `game.end({ ranking, scores, holdMs })`, the scores being the tiles each player owns and `holdMs` the time the winner's finale gets before the results cover it, or with `game.abort()` when nobody is left to rank or there aren't 12 words to build a planet from. When the game connection blips (`GAME_SERVER_DOWN`), the server is busy (`RATE_LIMITED`) or no answer comes within 8 seconds (`TIMEOUT`), it tries again a few seconds later; any other error would come back every time, so it doesn't. A retry after an end that did land gets `INVALID`, since no match is running, which ends the loop.
+- The winner's win goes to the leaderboard once `game.end` has resolved, so a match that is called off, or stopped while the finale plays, saves nothing. `bot.boards.submit` batches and retries by itself and never rejects, and a leaderboard that can't be set up doesn't keep rooms from being hosted.
 - The View button sits in Word Bomb's own bar, under the game, and opens a menu. `client/main.js` adds both with one `wb.setButtons` call: the entries with `on` are toggles that flip by themselves and hand `onClick` the new value. They only change the player's own page, so the server never hears about them.
 - If the process restarts mid-game, the same board comes back from the last state and the clock keeps its deadline. If it restarts while a game is ending, it finishes ending that game. Hints from before the restart are cleared, since the hidden words lived in memory.
 
