@@ -200,6 +200,19 @@ test("a win needs a signed-in rival with tiles, even one who leaves during the f
   assert.deepEqual(await play([], [4, 3], "s2"), ["s1"]);
 });
 
+test("a guest who paints first isn't a rival for the player who paints after them", async () => {
+  const t = await open();
+  t.join({ name: "Gus", guest: true });
+  t.start();
+  t.submit("s3", wordOnFreeTiles(t, 3));
+  t.submit("s1", wordOnFreeTiles(t, 4));
+  assert.equal(t.game.state.players.s1.n, 4);
+  assert.equal(t.game.state.counts, false);
+  t.advance(150_000 + FINALE);
+  await t.settle();
+  assert.deepEqual(t.wins, []);
+});
+
 test("a rival who leaves early doesn't take the win away, and the next match starts without them", async () => {
   const t = await open();
   t.start();
