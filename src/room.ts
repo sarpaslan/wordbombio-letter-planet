@@ -175,21 +175,25 @@ export class PlanetRoom {
   }
 
   private end(): void {
+    const contested = this.contested();
     let holdMs = FINALE_MS;
     this.close(async () => {
       const result = { ...this.result(), holdMs };
       holdMs = 0;
       if (!result.ranking.length) return this.game.abort();
       await this.game.end(result);
-      this.reward(result);
+      if (contested) this.reward(result);
     });
   }
 
   private reward({ ranking, scores }: Result): void {
-    const painted = ranking.filter((sid) => scores[sid] > 0);
-    if (painted.length < 2) return;
-    const winner = this.game.players.get(painted.find((sid) => this.state.players[sid]) ?? "");
-    if (winner) this.won(winner);
+    const winner = this.game.players.get(ranking.find((sid) => scores[sid] > 0 && this.state.players[sid]) ?? "");
+    if (winner && !winner.guest) this.won(winner);
+  }
+
+  private contested(): boolean {
+    const { ranking, scores } = this.result();
+    return ranking.filter((sid) => scores[sid] > 0 && this.game.players.get(sid)?.guest === false).length >= 2;
   }
 
   private close(ending: () => Promise<void>): void {

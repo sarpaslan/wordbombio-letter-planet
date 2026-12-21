@@ -176,6 +176,24 @@ test("a winner who leaves during the finale hands the win to the next player", a
   assert.deepEqual(t.wins, ["s2"]);
 });
 
+test("a win needs a signed-in rival with tiles, even one who leaves during the finale, and a guest's win goes to nobody", async () => {
+  const play = async (guests: string[], lengths: number[], leaver?: string) => {
+    const t = await open();
+    for (const name of guests) t.join({ name, guest: true });
+    t.start();
+    lengths.forEach((length, i) => length && t.submit(`s${i + 1}`, wordOnFreeTiles(t, length)));
+    t.advance(150_000);
+    if (leaver) t.leave(leaver);
+    t.advance(FINALE);
+    await t.settle();
+    return t.wins;
+  };
+  assert.deepEqual(await play(["Gus"], [4, 0, 3]), []);
+  assert.deepEqual(await play(["Gus"], [4, 3, 5]), []);
+  assert.deepEqual(await play(["Gus"], [5, 3, 4]), ["s1"]);
+  assert.deepEqual(await play([], [4, 3], "s2"), ["s1"]);
+});
+
 test("a word the dictionary refuses paints nothing", async () => {
   const t = await open();
   t.start();
