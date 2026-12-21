@@ -29,6 +29,7 @@ const mySeat = () => state.players.get(meSid()) ?? null;
 const mySlot = () => mySeat()?.slot ?? -1;
 const nameOf = (sid) => wb.player(sid)?.name || "Someone";
 const canClaim = () => state.phase === "play" && !!state.letters && !!mySeat();
+const canOpen = () => typeof wb.profile === "function" && !typing.value && !canClaim();
 
 function sidOfSlot(slot) {
   for (const [sid, seat] of state.players) if (seat.slot === slot) return sid;
@@ -115,6 +116,7 @@ function refresh() {
   scene.tiles.highlight(preview.path, new Set(gains));
   scene.tiles.hint(hint && !text && state.phase === "play" ? hint.tile : -1);
   scene.links.set("mine", preview.path, full ? WHITE : TOMATO);
+  if (!canOpen()) canvas.classList.remove("over");
   hud.tray(text, preview.end, ready, slot);
   hud.status(statusText(text, full, gains.length, ready));
   if (preview.path.length) scene.focus(preview.path, 2.4);
@@ -155,7 +157,7 @@ function onType(text, grew) {
 }
 
 function profileAt(e) {
-  return typeof wb.profile === "function" && !typing.value ? hud.playerAt(scene.pixelAt(e)) : "";
+  return canOpen() ? hud.playerAt(scene.pixelAt(e)) : "";
 }
 
 function onTap(e) {
