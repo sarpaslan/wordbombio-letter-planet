@@ -12,7 +12,8 @@ const NOTHING = { path: [], end: 0 };
 
 const hud = new Hud();
 const typing = new Typing(document.getElementById("type"), () => wb.language, onType, onEnter);
-const scene = new PlanetScene(document.getElementById("planet"), hud.layer, () => typing.focus());
+const canvas = document.getElementById("planet");
+const scene = new PlanetScene(canvas, hud.layer, onTap);
 const traces = relay((path) => wb.send("trace", { t: path }));
 const played = new Set();
 
@@ -153,6 +154,16 @@ function onType(text, grew) {
   else sound.stuck();
 }
 
+function profileAt(e) {
+  return typeof wb.profile === "function" && !typing.value ? hud.playerAt(scene.pixelAt(e)) : "";
+}
+
+function onTap(e) {
+  const sid = profileAt(e);
+  if (sid) wb.profile(sid);
+  else typing.focus();
+}
+
 function onEnter() {
   wake();
   const text = typing.value;
@@ -167,6 +178,8 @@ function onEnter() {
   typing.clear();
   traces.now([]);
 }
+
+canvas.addEventListener("pointermove", (e) => canvas.classList.toggle("over", !!profileAt(e)));
 
 wb.setButtons([
   {

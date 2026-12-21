@@ -24,6 +24,10 @@ body {
   cursor: grab;
 }
 
+#planet.over {
+  cursor: pointer;
+}
+
 #planet:active {
   cursor: grabbing;
 }

@@ -47,6 +47,7 @@ export class Hud {
     this.time = { phase: "wait", left: 0, total: 0 };
     this.rows = new Map();
     this.order = [];
+    this.spots = [];
     this.news = [];
     this.keys = [];
     this.ready = false;
@@ -78,6 +79,10 @@ export class Hud {
       row.me = r.me;
     }
     this.order = rows.map((r) => r.sid);
+  }
+
+  playerAt({ x, y }) {
+    return this.spots.find((spot) => x >= spot.x && y >= spot.y && y < spot.y + ROW)?.sid ?? "";
   }
 
   feed(slot, name, word, gained) {
@@ -147,7 +152,7 @@ export class Hud {
     const nameRoom = Math.max(24, Math.min(72, Math.floor(view.w * 0.3)));
     const listed = new Set(shown);
     for (const [sid, row] of this.rows) if (!listed.has(sid)) row.y = null;
-    shown.forEach((sid, i) => {
+    this.spots = shown.map((sid, i) => {
       const row = this.rows.get(sid);
       const target = EDGE + i * ROW;
       row.y = row.y === null ? target : Math.abs(target - row.y) < 0.5 ? target : row.y + (target - row.y) * glide;
@@ -166,6 +171,7 @@ export class Hud {
       const nameX = x - 3 - widthOf(name);
       this.layer.text(name, nameX, y + 3, row.me ? WHITE : TAN);
       if (row.me) this.mark(POINTER, nameX - 6, y + 3, WHITE);
+      return { sid, x: nameX, y };
     });
   }
 

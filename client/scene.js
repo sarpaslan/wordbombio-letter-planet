@@ -132,6 +132,11 @@ export class PlanetScene {
     this.uniforms.tall.value = tall;
   }
 
+  pixelAt(e) {
+    const scale = this.canvas.width / Math.max(1, this.canvas.clientWidth) / this.uniforms.zoom.value;
+    return { x: Math.floor(e.clientX * scale), y: Math.floor(e.clientY * scale) };
+  }
+
   focus(path, rate, punch = 0) {
     if (!path.length) return;
     this.orbit.look(centroid(path), rate);

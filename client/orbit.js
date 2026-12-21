@@ -70,7 +70,7 @@ export class Orbit {
     if (!d || d.id !== e.pointerId) return;
     this.drag = null;
     if (performance.now() - d.at > FLING_WINDOW_MS) this.fling = { yaw: 0, pitch: 0 };
-    if (!d.moved) onTap();
+    if (!d.moved) onTap(e);
   }
 
   fit(width, height) {
