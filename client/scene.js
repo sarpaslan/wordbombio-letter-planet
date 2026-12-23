@@ -59,6 +59,7 @@ export class PlanetScene {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
     this.renderer.setPixelRatio(1);
     this.renderer.setClearColor(0x000000, 0);
+    canvas.addEventListener("webglcontextrestored", () => this.renderer.setClearColor(0x000000, 0));
     this.target = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
     this.palette = new THREE.DataTexture(paletteBytes(), SIZE, 2, THREE.RGBAFormat, THREE.UnsignedByteType);
     this.palette.needsUpdate = true;
