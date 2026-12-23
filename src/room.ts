@@ -28,6 +28,7 @@ export class PlanetRoom {
   private readonly state: PlanetState;
   private readonly hints: Hints;
   private readonly best = new Map<string, number>();
+  private longest = 0;
   private seeds: Seed[] = [];
   private ready = false;
   private again: (() => void) | null = null;
@@ -42,6 +43,7 @@ export class PlanetRoom {
     this.state = restored && restored.phase !== "wait" ? restored : blank();
     this.hints = new Hints(game);
     game.state = this.state;
+    this.longest = Math.max(...this.state.len);
     if (this.state.phase === "wait") this.reset();
     else if (this.state.phase === "done") this.end();
     game.on("join", ({ player }) => this.seat(player));
@@ -133,6 +135,7 @@ export class PlanetRoom {
 
   private begin(): void {
     this.best.clear();
+    this.longest = 0;
     this.hints.reset();
     this.clearTraces();
     this.state.total = this.game.options.seconds;
@@ -244,6 +247,10 @@ export class PlanetRoom {
     if (!changed.length) return this.refuse(player.sid, word, "weak");
     this.game.used.add(word);
     this.best.set(player.sid, Math.max(this.best.get(player.sid) ?? 0, path.length));
+    if (path.length > this.longest) {
+      this.longest = path.length;
+      this.game.details = [{ label: "Longest word", value: path.length }];
+    }
     if (this.hasRival(player)) this.state.counts = true;
     this.recount();
     this.hints.claimed(player.sid);

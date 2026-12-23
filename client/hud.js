@@ -2,6 +2,7 @@ import { clip, splitOf, stamp, tiny, widthOf } from "./font.js";
 import { BONE, DUSK, GOLD, hueOf, INK, patternOf, TAN, textOn, TOMATO, WHITE } from "./palette.js";
 import { CHECKER, Layer, SOLID } from "./pixels.js";
 import { ENTER, POINTER } from "./sprites.js";
+import { upper } from "./typing.js";
 
 const FEED_MAX = 4;
 const FEED_MS = 4500;
@@ -23,12 +24,10 @@ const BODY = 7;
 const SCORES_SHARE = 0.56;
 const ROWS_MIN = 3;
 
-const upper = (text) => text.toLocaleUpperCase();
-
 function wrap(text, room) {
   const lines = [];
   let line = [];
-  for (const word of upper(text).split(" ")) {
+  for (const word of text.toUpperCase().split(" ")) {
     const next = tiny.shape([...line, word].join(" "));
     if (line.length && widthOf(next) > room) {
       lines.push(tiny.shape(line.join(" ")));
@@ -71,7 +70,7 @@ export class Hud {
       if (!row) this.rows.set(r.sid, (row = { y: null, tiles: r.tiles, bumpAt: -Infinity, name: "", glyphs: [] }));
       if (row.name !== r.name) {
         row.name = r.name;
-        row.glyphs = tiny.shape(upper(r.name));
+        row.glyphs = tiny.shape(upper(r.name, wb.locale));
       }
       if (r.tiles > row.tiles) row.bumpAt = performance.now();
       row.tiles = r.tiles;
@@ -86,7 +85,7 @@ export class Hud {
   }
 
   feed(slot, name, word, gained) {
-    this.news.unshift({ slot, who: tiny.shape(upper(name)), word: tiny.shape(upper(word)), gain: tiny.shape(`+${gained}`), at: performance.now() });
+    this.news.unshift({ slot, who: tiny.shape(upper(name, wb.locale)), word: tiny.shape(word), gain: tiny.shape(`+${gained}`), at: performance.now() });
     this.news.length = Math.min(this.news.length, FEED_MAX);
   }
 
@@ -232,7 +231,7 @@ export class Hud {
     if (!count) {
       const x = (view.w - KEY_W) >> 1;
       this.layer.plate(x, trayTop, KEY_W, keyH, DUSK, INK);
-      if (blink) this.layer.rect(x + 3, trayTop + keyH - 6, KEY_W - 6, 2, BONE);
+      if (blink && wb.focused !== false) this.layer.rect(x + 3, trayTop + keyH - 6, KEY_W - 6, 2, BONE);
       return trayTop;
     }
 

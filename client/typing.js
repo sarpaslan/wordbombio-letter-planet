@@ -2,7 +2,7 @@ import { MAX_TILES } from "./rules.js";
 
 const LETTER = /[\p{L}\p{M}]/u;
 
-function upper(text, language) {
+export function upper(text, language) {
   try {
     return text.toLocaleUpperCase(language);
   } catch {

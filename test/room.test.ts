@@ -61,6 +61,7 @@ test("a match plays from start to end and scores the tiles each player painted",
   assert.deepEqual(nopes(t), []);
   assert.equal(t.game.state.players.s1.n, 4);
   assert.equal(t.game.state.players.s2.n, 3);
+  assert.deepEqual(t.game.details, [{ label: "Longest word", value: 4 }]);
   t.advance(149_000);
   await t.settle();
   assert.equal(t.result, null);
