@@ -245,11 +245,11 @@ function countdown() {
 
 let last = performance.now();
 function frame(now) {
+  requestAnimationFrame(frame);
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
   last = now;
   hud.clock(state.phase, countdown(), state.phase === "wait" ? wb.options.seconds : state.total);
   hud.draw(now, scene.view, dt);
   scene.frame(dt, typing.value.length > 0);
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
